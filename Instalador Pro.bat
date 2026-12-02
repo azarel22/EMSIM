@@ -8,7 +8,7 @@ title Microsoft Office Deployment Manager  By Aza
 :: VARIABLES PERSISTENTES (MODIFICABLES Y GUARDABLES CON [G] EN CONFIGURACION)
 :: ============================================================================
 set "CFG_TIMEOUT=3600"                       
-set "CFG_WATCHDOG=OFF"                       
+set "CFG_WATCHDOG=ON"                        
 set "APP_VERSION=8.0.1"                      
 set "GH_VERSION_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/version.txt"
 set "GH_CHANGELOG_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/changelog.txt"
