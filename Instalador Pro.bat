@@ -8,8 +8,8 @@ title Microsoft Office Deployment Manager  By Aza
 :: VARIABLES PERSISTENTES (MODIFICABLES Y GUARDABLES CON [G] EN CONFIGURACION)
 :: ============================================================================
 set "CFG_TIMEOUT=3600"                       
-set "CFG_WATCHDOG=ON"                        
-set "APP_VERSION=8.0.1"                      
+set "CFG_WATCHDOG=OFF"                       
+set "APP_VERSION=8.0.2"                      
 set "GH_VERSION_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/version.txt"
 set "GH_CHANGELOG_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/changelog.txt"
 set "GH_SCRIPT_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/Instalador%%20Pro.bat"
@@ -68,10 +68,12 @@ set "OTA_STAGE_FILE=%TEMP%\modm_new_update.tmp"
 set "OTA_SWAP_BAT=%TEMP%\modm_ota_swap.bat"
 set "SELF_FILE=%~f0"
 
-:: Limpiar espacios de las variables de ancho fijo
+:: Limpiar espacios de las variables de ancho fijo y guardar estado previo
 set "CFG_TIMEOUT=!CFG_TIMEOUT: =!"
 set "CFG_WATCHDOG=!CFG_WATCHDOG: =!"
 set "APP_VERSION=!APP_VERSION: =!"
+set "PREV_WATCHDOG=!CFG_WATCHDOG!"
+set "PREV_TIMEOUT=!CFG_TIMEOUT!"
 
 :: ============================================================================
 :: ARRANQUE CON BARRA DE CARGA REACTIVA EN TIEMPO REAL
@@ -114,7 +116,7 @@ cls
 call :PS_EXEC "RENDER_POST_UPDATE" "!APP_VERSION!"
 echo %ESC%[?25h
 set "POST_OP="
-set /p "POST_OP=   %C_UPD%❯%C_WHITE% Presione [ENTER] para iniciar o escriba [G] para abrir la Guia: %C_TEXT%"
+set /p "POST_OP=   %C_UPD%>%C_WHITE% Presione [ENTER] para iniciar o escriba [G] para abrir la Guia: %C_TEXT%"
 echo %ESC%[?25l
 
 if defined POST_OP set "POST_OP=!POST_OP: =!"
@@ -137,8 +139,8 @@ call :FORMAT_TIME "!CFG_TIMEOUT!"
 mode con: cols=74 lines=33
 cls
 
-set "WD_LOGIN_TXT=%C_WARN_DIM%○ Desactivado [OFF]"
-if /I "!CFG_WATCHDOG!"=="ON" set "WD_LOGIN_TXT=%C_OK%%C_BLINK%●%C_RESET%%C_OK% Activo %C_TEXT%[!TIME_STR!]"
+set "WD_LOGIN_TXT=%C_WARN_DIM%[OFF] Desactivado"
+if /I "!CFG_WATCHDOG!"=="ON" set "WD_LOGIN_TXT=%C_OK%%C_BLINK%[ON]%C_RESET%%C_OK% Activo %C_TEXT%[!TIME_STR!]"
 
 set "AUTH_STATE_TXT=%C_SLATE%Estado: Esperando autenticacion criptografica [Intentos: 0 de 3]"
 if !INTENTOS! gtr 0 set "AUTH_STATE_TXT=%C_CRIT%Advertencia: Intento fallido !INTENTOS! de 3 antes del borrado inmediato."
@@ -150,7 +152,7 @@ echo   %C_BORDER%│%BG_HEADER%  MICROSOFT OFFICE DEPLOYMENT MANAGER    By Aza  
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%│%C_SLATE%  Sistema Institucional de Provisionamiento y Licenciamiento KMS    %C_BORDER%│%C_RESET%
 if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%├────────────────────────────────────────────────────────────────────┤%C_RESET%
-if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│  %BG_UPD% %C_BLINK%●%C_RESET%%BG_UPD% ACTUALIZACION DISPONIBLE: v!REMOTE_VER! %C_RESET% %C_UPD%[Disponible en Menu U]%ESC%[72G%C_BORDER%│%C_RESET%
+if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│  %BG_UPD% %C_BLINK%+%C_RESET%%BG_UPD% ACTUALIZACION DISPONIBLE: v!REMOTE_VER! %C_RESET% %C_UPD%[Disponible en Menu U]%ESC%[72G%C_BORDER%│%C_RESET%
 echo   %C_BORDER%├──────────────────────────────────┬─────────────────────────────────┤%C_RESET%
 echo   %C_BORDER%│                                  │                                 │%C_RESET%
 echo   %C_BORDER%│%C_SLATE%  Numero de Serie [BIOS]          %C_BORDER%│%C_SLATE%  Temporizador de Inactividad    %C_BORDER%│%C_RESET%
@@ -167,7 +169,7 @@ echo   %C_BORDER%└────────────────────
 echo.
 echo.
 echo %ESC%[?25h
-<nul set /p "=   %C_CORP%❯%C_WHITE% Credencial de Acceso: %C_CYAN%"
+<nul set /p "=   %C_CORP%>%C_WHITE% Credencial de Acceso: %C_CYAN%"
 call :PS_GET "READ_MASKED_AUTH" "" "" "AUTH_RES"
 echo %ESC%[?25l
 echo.
@@ -228,11 +230,11 @@ if /I "!HAS_OFFICE!"=="YES" set /a "WIN_LINES+=2"
 mode con: cols=74 lines=!WIN_LINES!
 cls
 
-set "WD_MENU_TXT=%C_WARN_DIM%○ Desactivado [OFF]"
-if /I "!CFG_WATCHDOG!"=="ON" set "WD_MENU_TXT=%C_OK%%C_BLINK%●%C_RESET%%C_OK% Activo [!TIME_STR!]"
+set "WD_MENU_TXT=%C_WARN_DIM%[OFF] Desactivado"
+if /I "!CFG_WATCHDOG!"=="ON" set "WD_MENU_TXT=%C_OK%%C_BLINK%[ON]%C_RESET%%C_OK% Activo [!TIME_STR!]"
 
-set "ROLE_TXT=%C_OK%■ OPERADOR     "
-if /I "!AUTH_MODE!"=="ADMIN" set "ROLE_TXT=%C_WARN%★ ADMIN        "
+set "ROLE_TXT=%C_OK%[OP] OPERADOR  "
+if /I "!AUTH_MODE!"=="ADMIN" set "ROLE_TXT=%C_WARN%[AD] ADMIN     "
 
 set "OFFICE_LIC_COLOR=%C_WARN%"
 if /I "!OFFICE_LIC_STATE!"=="OK" set "OFFICE_LIC_COLOR=%C_OK%"
@@ -246,7 +248,7 @@ echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
 echo   %C_BORDER%│%BG_HEADER%  MICROSOFT OFFICE DEPLOYMENT MANAGER                       %C_RESET%%BG_HEADER%%ESC%[63Gv!APP_VERSION!%ESC%[72G%C_RESET%%C_BORDER%│%C_RESET%
 if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%├────────────────────────────────────────────────────────────────────┤%C_RESET%
-if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│  %BG_UPD% %C_BLINK%▲%C_RESET%%BG_UPD% NUEVA VERSION DISPONIBLE: v!REMOTE_VER! %C_RESET% %C_UPD%Presione [U] para actualizar%ESC%[72G%C_BORDER%│%C_RESET%
+if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│  %BG_UPD% %C_BLINK%^%C_RESET%%BG_UPD% NUEVA VERSION DISPONIBLE: v!REMOTE_VER! %C_RESET% %C_UPD%Presione [U] para actualizar%ESC%[72G%C_BORDER%│%C_RESET%
 echo   %C_BORDER%├───────────────────────┬──────────────────────────┬─────────────────┤%C_RESET%
 echo   %C_BORDER%│%C_SLATE%  Serie del Equipo     %C_BORDER%│%C_SLATE%  Protector de Inactividad%C_BORDER%│%C_SLATE%  Nivel Acceso   %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│  %C_CYAN%!BIOS_SN!%C_RESET%%ESC%[27G%C_BORDER%│  !WD_MENU_TXT!%ESC%[54G%C_BORDER%│  !ROLE_TXT!%ESC%[72G%C_BORDER%│%C_RESET%
@@ -281,22 +283,22 @@ echo   %C_BORDER%│  !SEC3_TITLE!%C_BORDER%│%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%├──────┬───────────────────────────────────────────┬─────────────────┤%C_RESET%
 echo   %C_BORDER%│      │                                           │                 │%C_RESET%
-echo   %C_BORDER%│ %C_CYAN%[7]  %C_BORDER%│ %C_WHITE%Escaner de Red Local [IPs Libres y OUI]   %C_BORDER%│ %C_CYAN%Subred/ARP/MAC  %C_BORDER%│%C_RESET%
+echo   %C_BORDER%│ %C_CYAN%[6]  %C_BORDER%│ %C_WHITE%Escaner de Red Local [IPs Libres y OUI]   %C_BORDER%│ %C_CYAN%Subred/ARP/MAC  %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│      │                                           │                 │%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_CYAN%[C]  %C_BORDER%│ %C_TEXT%Panel de Configuracion del Sistema        %C_BORDER%│ %C_SLATE%Watchdog/Tiempo %C_BORDER%│%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│      │                                           │                 │%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_OK%[E]  %C_BORDER%│ %C_TEXT%Exportar Kit a USB / Ruta [Modo Operador] %C_BORDER%│ %C_OK%Clonador Activo %C_BORDER%│%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│      │                                           │                 │%C_RESET%
-if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│ %C_UPD%%C_BLINK%[U]%C_RESET%  %C_BORDER%│ %C_WHITE%Actualizar Sistema Ahora [v!REMOTE_VER!]%ESC%[54G%C_BORDER%│ %C_UPD%● Update Listo%ESC%[72G%C_BORDER%│%C_RESET%
+if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│ %C_UPD%%C_BLINK%[U]%C_RESET%  %C_BORDER%│ %C_WHITE%Actualizar Sistema Ahora [v!REMOTE_VER!]%ESC%[54G%C_BORDER%│ %C_UPD%+ Update Listo%ESC%[72G%C_BORDER%│%C_RESET%
 if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│      │                                           │                 │%C_RESET%
-if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_CRIT%[6]  %C_BORDER%│ %C_WHITE%Finalizar Sesion de Administrador         %C_BORDER%│ %C_SLATE%Salida Directa  %C_BORDER%│%C_RESET%
-if /I not "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_CRIT%[6]  %C_BORDER%│ %C_WHITE%Finalizar Sesion / Protocolo de Borrado   %C_BORDER%│ %C_CRIT%Limpieza Final  %C_BORDER%│%C_RESET%
+if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_CRIT%[0]  %C_BORDER%│ %C_WHITE%Finalizar Sesion de Administrador         %C_BORDER%│ %C_SLATE%Salida Directa  %C_BORDER%│%C_RESET%
+if /I not "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_CRIT%[0]  %C_BORDER%│ %C_WHITE%Finalizar Sesion / Protocolo de Borrado   %C_BORDER%│ %C_CRIT%Limpieza Final  %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│      │                                           │                 │%C_RESET%
 echo   %C_BORDER%└──────┴───────────────────────────────────────────┴─────────────────┘%C_RESET%
 echo.
 echo %ESC%[?25h
 set "OPCION="
-set /p "OPCION=   %C_CORP%❯%C_WHITE% Seleccione una operacion: %C_TEXT%"
+set /p "OPCION=   %C_CORP%>%C_WHITE% Seleccione una operacion: %C_TEXT%"
 echo %ESC%[?25l
 
 if defined OPCION set "OPCION=!OPCION: =!"
@@ -308,7 +310,7 @@ if "!OPCION!"=="2" goto OFFICE2019
 if "!OPCION!"=="3" goto SOLO_DESINSTALAR
 if "!OPCION!"=="4" goto REPARACION_OFICIAL
 if "!OPCION!"=="5" goto REPARACION_FORZADA
-if "!OPCION!"=="7" goto MODULO_ESCANER_RED
+if "!OPCION!"=="6" goto MODULO_ESCANER_RED
 if /I "!OPCION!"=="R" goto Rick
 if /I "!OPCION!"=="MG" goto Masgrave
 
@@ -319,12 +321,12 @@ if /I "!UPD_AVAILABLE!"=="YES" (
 
 :: Rutas segun rol (Operador vs Admin)
 if /I "!AUTH_MODE!"=="ADMIN" (
-    if "!OPCION!"=="6" goto SALIR_ADMIN_DIRECTO
+    if "!OPCION!"=="0" goto SALIR_ADMIN_DIRECTO
     if /I "!OPCION!"=="C" goto INIT_CONFIG
     if /I "!OPCION!"=="CONFIG" goto INIT_CONFIG
     if /I "!OPCION!"=="E" goto EXPORTAR_KIT_OPERADOR
 ) else (
-    if "!OPCION!"=="6" goto SALIR_AUTODESTRUCCION
+    if "!OPCION!"=="0" goto SALIR_AUTODESTRUCCION
 )
 
 :: Si esta en modo OPERADOR y escribe la contrasena de ADMIN, escalar a ADMIN al instante
@@ -337,7 +339,7 @@ goto MENU
 
 
 :: ============================================================================
-:: MODULO [7]: ESCANER DE RED TUI INTEGRADO (DISENO INSTITUCIONAL 74 COLS)
+:: MODULO [6]: ESCANER DE RED TUI INTEGRADO (DISENO INSTITUCIONAL 74 COLS)
 :: ============================================================================
 :MODULO_ESCANER_RED
 if /I "!CFG_WATCHDOG!"=="ON" echo !CFG_TIMEOUT!>"%ACTIVITY_FILE%"
@@ -378,7 +380,7 @@ echo   %C_BORDER%│                                                            
 echo   %C_BORDER%│  %BG_OK% SESION FINALIZADA %C_RESET% %C_WHITE%Cerrando consola de Administrador [ADMIN].    %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%│  %C_SLATE%Todos los recursos y paquetes locales han sido conservados.       %C_BORDER%│%C_RESET%
-echo   %C_BORDER%│  %C_CYAN%¡Hasta pronto!                                                    %C_BORDER%│%C_RESET%
+echo   %C_BORDER%│  %C_CYAN%Hasta pronto!                                                     %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 ping 127.0.0.1 -n 3 >nul
@@ -427,7 +429,7 @@ if not exist "%~dp0Limpieza\limpieza.xml" (
 )
 call :PROGRESS_BAR "Inicializando motor de limpieza y reparacion forzada..." "%C_OK%"
 echo.
-echo   %C_OK%  ❯ Ejecutando: setup.exe /configure limpieza.xml...%C_RESET%
+echo   %C_OK%  > Ejecutando: setup.exe /configure limpieza.xml...%C_RESET%
 echo   %C_SLATE%    Operacion en curso desde carpeta Limpieza. No cierre la ventana.%C_RESET%
 pushd "%~dp0Limpieza"
 start /B /wait "" "setup.exe" /configure "limpieza.xml"
@@ -464,13 +466,13 @@ echo.
 call :PS_EXEC "LIST_DRIVES"
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│  %C_SLATE%∙ Ingrese la letra de unidad [ej: %C_WHITE%E%C_SLATE%] o ruta completa [ej: %C_WHITE%D:\Kit%C_SLATE%] %C_BORDER%│%C_RESET%
-echo   %C_BORDER%│  %C_SLATE%∙ Escriba [%C_WHITE%M%C_SLATE%] para cancelar y regresar al Menu Principal.         %C_BORDER%│%C_RESET%
+echo   %C_BORDER%│  %C_SLATE%- Ingrese la letra de unidad [ej: %C_WHITE%E%C_SLATE%] o ruta completa [ej: %C_WHITE%D:\Kit%C_SLATE%] %C_BORDER%│%C_RESET%
+echo   %C_BORDER%│  %C_SLATE%- Escriba [%C_WHITE%M%C_SLATE%] para cancelar y regresar al Menu Principal.         %C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 echo %ESC%[?25h
 set "EXP_DEST="
-set /p "EXP_DEST=   %C_CORP%❯%C_WHITE% Unidad o Ruta destino: %C_TEXT%"
+set /p "EXP_DEST=   %C_CORP%>%C_WHITE% Unidad o Ruta destino: %C_TEXT%"
 echo %ESC%[?25l
 
 if not defined EXP_DEST goto MENU
@@ -480,11 +482,11 @@ call :PS_GET "EXPORT_KIT" "%CARPETA_LIMPIA%" "!EXP_DEST!" "EXP_RES"
 echo.
 if "!EXP_RES:~0,2!"=="OK" (
     echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-    echo   %C_BORDER%│%BG_OK%  ✔ CLONACION Y CONFIGURACION COMPLETADAS CON EXITO                 %C_RESET%%C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│%BG_OK%  [OK] CLONACION Y CONFIGURACION COMPLETADAS CON EXITO              %C_RESET%%C_BORDER%│%C_RESET%
     echo   %C_BORDER%├────────────────────────────────────────────────────────────────────┤%C_RESET%
     echo   %C_BORDER%│                                                                    │%C_RESET%
     echo   %C_BORDER%│  %C_SLATE%Ubicacion Destino : %C_WHITE%!EXP_RES:~3!%ESC%[72G%C_BORDER%│%C_RESET%
-    echo   %C_BORDER%│  %C_SLATE%Perfil Inyectado  : %C_OK%● Watchdog ON %C_SLATE%• %C_CYAN%Tiempo: 1 Hora [3600s]%ESC%[72G%C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│  %C_SLATE%Perfil Inyectado  : %C_OK%[ON] Watchdog ON %C_SLATE%- %C_CYAN%Tiempo: 1 Hora [3600s]%ESC%[72G%C_BORDER%│%C_RESET%
     echo   %C_BORDER%│                                                                    │%C_RESET%
     echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 ) else (
@@ -542,11 +544,11 @@ call :FORMAT_TIME "!TMP_TIMEOUT!"
 mode con: cols=74 lines=35
 cls
 
-set "WD_CFG_TXT=%C_WARN_DIM%○ Deshabilitado [OFF]"
-if /I "!TMP_WATCHDOG!"=="ON" set "WD_CFG_TXT=%C_OK%%C_BLINK%●%C_RESET%%C_OK% Habilitado [ON]"
+set "WD_CFG_TXT=%C_WARN_DIM%[OFF] Deshabilitado"
+if /I "!TMP_WATCHDOG!"=="ON" set "WD_CFG_TXT=%C_OK%%C_BLINK%[ON]%C_RESET%%C_OK% Habilitado"
 
 set "SAVE_STATUS_TXT=%C_SLATE%Estado: Sin modificaciones pendientes.                            "
-if "!UNSAVED_CHANGES!"=="YES" set "SAVE_STATUS_TXT=%C_WARN%● CAMBIOS PENDIENTES: Presione [G] para guardar y aplicar.        "
+if "!UNSAVED_CHANGES!"=="YES" set "SAVE_STATUS_TXT=%C_WARN%[!] CAMBIOS PENDIENTES: Presione [G] para guardar y aplicar.      "
 
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
@@ -569,7 +571,7 @@ echo   %C_BORDER%└──────┴─────────────
 echo.
 echo %ESC%[?25h
 set "CFG_OP="
-set /p "CFG_OP=   %C_CORP%❯%C_WHITE% Seleccione una opcion [1 / 2 / G / M]: %C_TEXT%"
+set /p "CFG_OP=   %C_CORP%>%C_WHITE% Seleccione una opcion [1 / 2 / G / M]: %C_TEXT%"
 echo %ESC%[?25l
 
 if defined CFG_OP set "CFG_OP=!CFG_OP: =!"
@@ -585,7 +587,7 @@ echo.
 echo   %C_SLATE%Ingrese el tiempo en segundos [Por defecto: 3600 = 1 Hora, Prueba: 120 = 2 Min]%C_RESET%
 echo %ESC%[?25h
 set "NEW_TIME="
-set /p "NEW_TIME=   %C_CORP%❯%C_WHITE% Nuevo valor en segundos: %C_TEXT%"
+set /p "NEW_TIME=   %C_CORP%>%C_WHITE% Nuevo valor en segundos: %C_TEXT%"
 echo %ESC%[?25l
 if not defined NEW_TIME goto MENU_CONFIG
 set "NEW_TIME=!NEW_TIME: =!"
@@ -612,9 +614,11 @@ goto MENU_CONFIG
 :CFG_COMMIT_AND_EXIT
 set "CFG_TIMEOUT=!TMP_TIMEOUT!"
 set "CFG_WATCHDOG=!TMP_WATCHDOG!"
+set "PREV_TIMEOUT=!CFG_TIMEOUT!"
+set "PREV_WATCHDOG=!CFG_WATCHDOG!"
 call :FORMAT_TIME "!CFG_TIMEOUT!"
 echo.
-echo   %C_SLATE%∙ Escribiendo parametros permanentes y actualizando demonio...%C_RESET%
+echo   %C_SLATE%- Escribiendo parametros permanentes y actualizando demonio...%C_RESET%
 call :PS_EXEC "SAVE_ALL_CONFIG" "!CFG_TIMEOUT!" "!CFG_WATCHDOG!" "%CARPETA_LIMPIA%"
 
 echo.
@@ -623,15 +627,15 @@ echo   %C_BORDER%│%BG_OK%  CONFIGURACION GUARDADA CORRECTAMENTE               
 echo   %C_BORDER%├────────────────────────────────────────────────────────────────────┤%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 if /I "!CFG_WATCHDOG!"=="ON" (
-    echo   %C_BORDER%│  %C_OK%✔ El protector de inactividad ha quedado ACTIVO [!TIME_STR!].%ESC%[72G%C_BORDER%│%C_RESET%
-    echo   %C_BORDER%│  %C_SLATE%  Si esta carpeta no se utiliza durante ese tiempo, se eliminara  %C_BORDER%│%C_RESET%
-    echo   %C_BORDER%│  %C_SLATE%  automaticamente en segundo plano para proteger las licencias.   %C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│  %C_OK%[OK] El protector de inactividad ha quedado ACTIVO [!TIME_STR!].%ESC%[72G%C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│  %C_SLATE%     Si esta carpeta no se utiliza durante ese tiempo, se eliminara%C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│  %C_SLATE%     automaticamente en segundo plano para proteger las licencias.%C_BORDER%│%C_RESET%
 ) else (
-    echo   %C_BORDER%│  %C_WARN_DIM%○ El protector de inactividad ha quedado DESACTIVADO [OFF].       %C_BORDER%│%C_RESET%
-    echo   %C_BORDER%│  %C_SLATE%  La carpeta no se eliminara automaticamente por inactividad.     %C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│  %C_WARN_DIM%[OFF] El protector de inactividad ha quedado DESACTIVADO [OFF].    %C_BORDER%│%C_RESET%
+    echo   %C_BORDER%│  %C_SLATE%      La carpeta no se eliminara automaticamente por inactividad.   %C_BORDER%│%C_RESET%
 )
 echo   %C_BORDER%│                                                                    │%C_RESET%
-echo   %C_BORDER%│  %C_WHITE%Cerrando el sistema. ¡Hasta luego!                                %C_BORDER%│%C_RESET%
+echo   %C_BORDER%│  %C_WHITE%Cerrando el sistema. Hasta luego!                                 %C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 ping 127.0.0.1 -n 4 >nul
 echo %ESC%[?25h
@@ -639,7 +643,7 @@ exit
 
 
 :: ============================================================================
-:: CENTRO DE ACTUALIZACIONES OTA (REEMPLAZO ATOMICO EXTERNO + WATCHDOG POR ROL)
+:: CENTRO DE ACTUALIZACIONES OTA (REEMPLAZO ATOMICO EXTERNO + WATCHDOG BLINDADO)
 :: ============================================================================
 :GITHUB_UPDATER
 mode con: cols=74 lines=20
@@ -667,13 +671,13 @@ if "!OTA_STATUS!"=="ERROR" goto OTA_MSG_ERR
 echo.
 echo %ESC%[?25h
 set "UPD_CONFIRM="
-set /p "UPD_CONFIRM=   %C_UPD%❯%C_WHITE% ¿Confirma descargar e instalar la version v!REMOTE_VER! ahora? [S / N]: %C_TEXT%"
+set /p "UPD_CONFIRM=   %C_UPD%>%C_WHITE% Confirma descargar e instalar la version v!REMOTE_VER! ahora [S / N]: %C_TEXT%"
 echo %ESC%[?25l
 
 if defined UPD_CONFIRM set "UPD_CONFIRM=!UPD_CONFIRM: =!"
 if /I not "!UPD_CONFIRM!"=="S" goto MENU
 
-:: Si es OPERADOR (USER), exigir la credencial "1015Update" (con asteriscos). Si es ADMIN, pasa directo.
+:: Si es OPERADOR (USER), exigir la credencial de actualizacion. Si es ADMIN, pasa directo.
 if /I "!AUTH_MODE!"=="ADMIN" goto DO_OTA_DOWNLOAD
 
 echo.
@@ -683,7 +687,7 @@ echo   %C_BORDER%│  %C_SLATE%Ingrese la clave de actualizacion para sobrescrib
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 echo %ESC%[?25h
-<nul set /p "=   %C_WARN%❯%C_WHITE% Credencial de Actualizacion: %C_CYAN%"
+<nul set /p "=   %C_WARN%>%C_WHITE% Credencial de Actualizacion: %C_CYAN%"
 call :PS_GET "READ_MASKED_UPD_AUTH" "" "" "UPD_AUTH_RES"
 echo %ESC%[?25l
 echo.
@@ -699,7 +703,7 @@ if /I not "!AUTH_MODE!"=="ADMIN" echo. & echo   %BG_OK% AUTORIZADO %C_RESET% %C_
 echo.
 call :PROGRESS_BAR "Descargando nueva version y Guia de Operador desde GitHub..." "%C_UPD%"
 
-:: Descarga segura a archivo temporal (preserva Watchdog OFF si es ADMIN, ON si es USER)
+:: Descarga segura a archivo temporal preservando el rol/estado previo de Watchdog
 call :PS_GET "STAGE_UPDATE" "%~dp0Guia de Operador Office Installer.txt" "%OTA_STAGE_FILE%" "STAGE_RES"
 
 if "!STAGE_RES!"=="OK" (
@@ -756,7 +760,7 @@ echo.
 start powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://get.activated.win | iex"
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_HEADER%  MODULO DE EJECUCION AUXILIAR  •  POWERSHELL ELEVATION             %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_HEADER%  MODULO DE EJECUCION AUXILIAR  -  POWERSHELL ELEVATION             %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%├────────────────────────────────────────────────────────────────────┤%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%│  %BG_INFO% [INFO] %C_RESET% %C_WHITE%Lanzando PowerShell como Administrador...                %C_BORDER%│%C_RESET%
@@ -781,7 +785,7 @@ setlocal EnableDelayedExpansion
 set "MSG=%~1"
 set "COLOR=%~2"
 echo.
-echo   %C_TEXT%  ∙ !MSG!%C_RESET%
+echo   %C_TEXT%  - !MSG!%C_RESET%
 set "bar="
 set "space=─────────────────────────"
 for /L %%i in (1,1,25) do (
@@ -816,10 +820,10 @@ echo   %C_BORDER%│  %BG_INFO% INSTALACION %C_RESET% %C_WHITE%Despliegue desate
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PROGRESS_BAR "Preparando entorno e inicializando motor ClickToRun..." "%C_O24%"
 echo.
-echo   %C_O24%  ❯ Ejecutando instalador oficial [config.xml]...%C_RESET%
+echo   %C_O24%  > Ejecutando instalador oficial [config.xml]...%C_RESET%
 echo   %C_SLATE%    Operacion en curso. Por favor, no cierre esta ventana.%C_RESET%
 start /B /wait "" "%~dp0Office 2024\setup.exe" /configure "%~dp0Office 2024\config.xml"
-echo   %C_OK%  ✔ Instalacion base finalizada correctamente.%C_RESET%
+echo   %C_OK%  [OK] Instalacion base finalizada correctamente.%C_RESET%
 
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
@@ -833,7 +837,7 @@ if exist "%ProgramFiles(x86)%\Microsoft Office\Office16\ospp.vbs" set "OFFICE_PA
 if not defined OFFICE_PATH (
     echo.
     echo   %C_CRIT%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-    echo   %C_CRIT%│%BG_CRIT%  ✖ ERROR: No se encontro ospp.vbs. Instalacion incompleta.          %C_RESET%%C_CRIT%│%C_RESET%
+    echo   %C_CRIT%│%BG_CRIT%  [X] ERROR: No se encontro ospp.vbs. Instalacion incompleta.        %C_RESET%%C_CRIT%│%C_RESET%
     echo   %C_CRIT%└────────────────────────────────────────────────────────────────────┘%C_RESET%
     echo.
     pause
@@ -845,16 +849,16 @@ call :PS_GET "DECRYPT_KEY" "" "" "DEC_KEY"
 
 cd /d "!OFFICE_PATH!"
 echo.
-echo   %C_O24%  ❯ Asignando licencia al equipo con serie %C_WHITE%!BIOS_SN!%C_O24%...%C_RESET%
+echo   %C_O24%  > Asignando licencia al equipo con serie %C_WHITE%!BIOS_SN!%C_O24%...%C_RESET%
 cscript //nologo ospp.vbs /inpkey:!DEC_KEY! >nul
 set "DEC_KEY="
-echo   %C_O24%  ❯ Validando activacion con el servicio de licencias...%C_RESET%
+echo   %C_O24%  > Validando activacion con el servicio de licencias...%C_RESET%
 cscript //nologo ospp.vbs /act >nul
-echo   %C_OK%  ✔ Producto validado y activado correctamente.%C_RESET%
+echo   %C_OK%  [OK] Producto validado y activado correctamente.%C_RESET%
 cd /d "%~dp0"
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_OK%  ✔ PROCESO COMPLETADO: MICROSOFT OFFICE 2024 LTSC OPERATIVO         %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_OK%  [OK] PROCESO COMPLETADO: MICROSOFT OFFICE 2024 LTSC OPERATIVO       %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 call :REFRESH_OFFICE
@@ -883,13 +887,13 @@ echo   %C_BORDER%│  %BG_WARN% INSTALACION %C_RESET% %C_WHITE%Despliegue desate
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PROGRESS_BAR "Preparando entorno e inicializando motor ClickToRun..." "%C_O19%"
 echo.
-echo   %C_O19%  ❯ Ejecutando instalador oficial [Office2019-Basico-OK.xml]...%C_RESET%
+echo   %C_O19%  > Ejecutando instalador oficial [Office2019-Basico-OK.xml]...%C_RESET%
 echo   %C_SLATE%    Operacion en curso. Por favor, no cierre esta ventana.%C_RESET%
 start /B /wait "" "%~dp0Office 2019\setup.exe" /configure "%~dp0Office 2019\Office2019-Basico-OK.xml"
-echo   %C_OK%  ✔ Instalacion base finalizada correctamente.%C_RESET%
+echo   %C_OK%  [OK] Instalacion base finalizada correctamente.%C_RESET%
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_OK%  ✔ PROCESO COMPLETADO: MICROSOFT OFFICE 2019 PRO OPERATIVO          %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_OK%  [OK] PROCESO COMPLETADO: MICROSOFT OFFICE 2019 PRO OPERATIVO        %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 call :REFRESH_OFFICE
@@ -916,7 +920,7 @@ echo   %C_BORDER%└────────────────────
 call :DESINSTALAR
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_OK%  ✔ PROCESO DE LIMPIEZA FINALIZADO CORRECTAMENTE                    %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_OK%  [OK] PROCESO DE LIMPIEZA FINALIZADO CORRECTAMENTE                  %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 call :REFRESH_OFFICE
@@ -926,10 +930,10 @@ goto MENU
 :DESINSTALAR
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│  %BG_CRIT% DESINSTALACION %C_RESET% %C_WHITE%Purga ordenada: Complementos ─► Suite Office%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│  %BG_CRIT% DESINSTALACION %C_RESET% %C_WHITE%Purga ordenada: Complementos -> Suite Office%ESC%[72G%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PS_EXEC "UNINSTALL"
-echo   %C_OK%  ✔ Verificacion y limpieza del sistema concluidas.%C_RESET%
+echo   %C_OK%  [OK] Verificacion y limpieza del sistema concluidas.%C_RESET%
 goto :eof
 
 
@@ -972,7 +976,7 @@ echo   %C_CRIT%┌────────────────────�
 echo   %C_CRIT%│%BG_CRIT%  PROTOCOLO DE SEGURIDAD: LIMPIEZA DE MEDIOS DE INSTALACION         %C_RESET%%C_CRIT%│%C_RESET%
 echo   %C_CRIT%├────────────────────────────────────────────────────────────────────┤%C_RESET%
 echo   %C_CRIT%│                                                                    │%C_RESET%
-echo   %C_CRIT%│  %C_WHITE%La sesion de trabajo ha concluido. ¿Desea eliminar de forma       %C_CRIT%│%C_RESET%
+echo   %C_CRIT%│  %C_WHITE%La sesion de trabajo ha concluido. Desea eliminar de forma        %C_CRIT%│%C_RESET%
 echo   %C_CRIT%│  %C_WHITE%permanente la carpeta del instalador y todos sus recursos?        %C_CRIT%│%C_RESET%
 echo   %C_CRIT%│                                                                    │%C_RESET%
 echo   %C_CRIT%│  %C_SLATE%[Esta accion borrara los archivos de raiz sin usar la Papelera]   %C_CRIT%│%C_RESET%
@@ -988,7 +992,7 @@ echo   %C_CRIT%│      │                                                     
 echo   %C_CRIT%└──────┴─────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 set "DEL_CHOICE="
-set /p "DEL_CHOICE=   %C_CRIT%❯%C_WHITE% Especifique una opcion [S / N / M]: %C_TEXT%"
+set /p "DEL_CHOICE=   %C_CRIT%>%C_WHITE% Especifique una opcion [S / N / M]: %C_TEXT%"
 
 if defined DEL_CHOICE set "DEL_CHOICE=!DEL_CHOICE: =!"
 if /I "!DEL_CHOICE!"=="S" goto ANIMACION_GATITO
@@ -996,7 +1000,7 @@ if /I "!DEL_CHOICE!"=="M" goto MENU
 
 if /I "!CFG_WATCHDOG!"=="ON" echo !CFG_TIMEOUT!>"%ACTIVITY_FILE%"
 echo.
-echo   %BG_OK% SESION FINALIZADA %C_RESET% %C_OK%Cerrando consola. ¡Hasta pronto!%C_RESET%
+echo   %BG_OK% SESION FINALIZADA %C_RESET% %C_OK%Cerrando consola. Hasta pronto!%C_RESET%
 ping 127.0.0.1 -n 2 >nul
 exit
 
@@ -1693,7 +1697,6 @@ function Render-NetScannerView([PSObject]$ScanData, [string]$ViewMode, [string]$
     $bufHeight = [Math]::Max($exactTotalLines, $winHeight)
 
     try {
-        # Encoger ventana primero si el nuevo contenido es mas corto que el anterior
         if ($winHeight -lt [Console]::WindowHeight) {
             [Console]::SetWindowSize(74, $winHeight)
         }
@@ -1702,7 +1705,7 @@ function Render-NetScannerView([PSObject]$ScanData, [string]$ViewMode, [string]$
     } catch {}
 
     [Console]::Clear()
-    $hdrTitle = ("  ESCANER DE RED LOCAL  •  DIAGNOSTICO DE SUBRED").PadRight(58, ' ') + ("v$appVer").PadLeft(8, ' ') + "  "
+    $hdrTitle = ("  ESCANER DE RED LOCAL  -  DIAGNOSTICO DE SUBRED").PadRight(58, ' ') + ("v$appVer").PadLeft(8, ' ') + "  "
 
     [Console]::WriteLine("")
     [Console]::WriteLine("  $cBorder┌────────────────────────────────────────────────────────────────────┐$cReset")
@@ -2061,7 +2064,7 @@ switch ($a) {
             [Console]::WriteLine("  $cBorder├──────────────────────────────────┬─────────────────────────────────┤$cReset")
             [Console]::WriteLine("  $cBorder│                                  │                                 │$cReset")
             [Console]::WriteLine("  $cBorder│$cSlate  Version Local Instalada         $cBorder│$cSlate  Version en Servidor GitHub     $cBorder│$cReset")
-            [Console]::WriteLine("  $cBorder│  $cWhite$colLeft$cBorder│  $cUpd$cBlink●$cReset$cUpd $colRight$cReset$cBorder│$cReset")
+            [Console]::WriteLine("  $cBorder│  $cWhite$colLeft$cBorder│  $cUpd$cBlink+$cReset$cUpd $colRight$cReset$cBorder│$cReset")
             [Console]::WriteLine("  $cBorder│                                  │                                 │$cReset")
 
             Render-StyledChangelog $clCache
@@ -2075,7 +2078,7 @@ switch ($a) {
         }
     }
 
-    # 5B. DESCARGAR A ARCHIVO TEMPORAL EXTERNO + INYECTAR WATCHDOG SEGUN ROL (ADMIN=OFF, TECNICO=ON)
+    # 5B. DESCARGAR A ARCHIVO TEMPORAL EXTERNO + PRESERVACION BLINDADA DE ROL PREVIO
     "STAGE_UPDATE" {
         $res = "FAIL"
         try {
@@ -2091,6 +2094,37 @@ switch ($a) {
             }
             $scriptUrl = $scriptUrl.Replace(" ", "%20")
             $guideUrl  = $guideUrl.Replace(" ", "%20")
+
+            # Leer y verificar estado real previo del archivo local antes de sobrescribir
+            $diskPrevWd = ""
+            $diskPrevTo = ""
+            if (Test-Path -LiteralPath $f) {
+                $localLines = [System.IO.File]::ReadAllLines($f, [System.Text.Encoding]::UTF8)
+                for ($i = 0; $i -lt [Math]::Min(25, $localLines.Count); $i++) {
+                    if ($localLines[$i] -match '^\s*set\s+"CFG_WATCHDOG=([^"]*)"\s*$') {
+                        $diskPrevWd = $matches[1].Trim().ToUpper()
+                    }
+                    if ($localLines[$i] -match '^\s*set\s+"CFG_TIMEOUT=([^"]*)"\s*$') {
+                        $diskPrevTo = $matches[1].Trim()
+                    }
+                }
+            }
+
+            $memPrevWd = if (-not [string]::IsNullOrWhiteSpace($env:PREV_WATCHDOG)) { $env:PREV_WATCHDOG.Trim().ToUpper() } else { "" }
+            $curCfgWd  = if (-not [string]::IsNullOrWhiteSpace($env:CFG_WATCHDOG))  { $env:CFG_WATCHDOG.Trim().ToUpper() }  else { "" }
+            $activeRole = if (-not [string]::IsNullOrWhiteSpace($env:AUTH_MODE))    { $env:AUTH_MODE.Trim().ToUpper() }     else { "USER" }
+
+            # Blindaje estricto:
+            # - Si el archivo en disco tenia ON, o el estado previo era ON, o el usuario actual es OPERADOR (no ADMIN),
+            #   se preserva ON sin importar si la build subida a GitHub viene con OFF.
+            # - Solo queda en OFF si quien actualiza esta autenticado como ADMIN Y su copia local estaba en OFF.
+            $wasOperatorOrProtected = ($diskPrevWd -eq "ON") -or ($memPrevWd -eq "ON") -or ($curCfgWd -eq "ON") -or ($activeRole -ne "ADMIN")
+            $targetWd = if ($wasOperatorOrProtected) { "ON" } else { "OFF" }
+
+            $targetTo = "3600"
+            if ($diskPrevTo -match '^\d+$') { $targetTo = $diskPrevTo }
+            elseif ($env:PREV_TIMEOUT -match '^\d+$') { $targetTo = $env:PREV_TIMEOUT.Trim() }
+            elseif ($env:CFG_TIMEOUT -match '^\d+$') { $targetTo = $env:CFG_TIMEOUT.Trim() }
 
             $ts   = [DateTimeOffset]::Now.ToUnixTimeSeconds()
             $wc   = New-Object System.Net.WebClient
@@ -2114,10 +2148,6 @@ switch ($a) {
             }
 
             if ($newContent -match "<#\s*:") {
-                # Preservar politica de Watchdog segun el rol activo
-                $targetWd = if ($env:AUTH_MODE -eq "ADMIN") { "OFF" } else { "ON" }
-                $targetTo = if (-not [string]::IsNullOrWhiteSpace($env:CFG_TIMEOUT)) { $env:CFG_TIMEOUT.Trim() } else { "3600" }
-
                 $newLines = $newContent -split "`r?`n"
                 for ($i = 0; $i -lt [Math]::Min(25, $newLines.Count); $i++) {
                     if ($newLines[$i] -match '^\s*set\s+"CFG_TIMEOUT=[^"]*"\s*$') {
@@ -2212,7 +2242,7 @@ switch ($a) {
 
             Write-Host ('  [+] Abriendo reparacion/modificacion de: ' + $sel.Nombre + ' [' + $sel.Tipo + ']') -ForegroundColor Cyan
             Start-Process -FilePath $sel.Exe -ArgumentList $sel.Args -Wait
-            Write-Host '  [✔] Proceso de reparacion oficial finalizado.' -ForegroundColor Green
+            Write-Host '  [OK] Proceso de reparacion oficial finalizado.' -ForegroundColor Green
         } catch {
             Write-Host ('  [ERROR CRITICO] ' + $_.Exception.Message) -ForegroundColor Red
         }
@@ -2227,10 +2257,10 @@ switch ($a) {
                 $freeGB  = [Math]::Round($d.FreeSpace / 1GB, 2)
                 $vol     = if ([string]::IsNullOrWhiteSpace($d.VolumeName)) { "SIN ETIQUETA" } else { $d.VolumeName }
                 $color   = if ($d.DriveType -eq 2) { "Green" } else { "Gray" }
-                Write-Host ("    ∙ Unidad [{0}]  |  {1}  |  Etiqueta: {2,-14} |  Libre: {3} GB" -f $d.DeviceID, $typeStr, $vol, $freeGB) -ForegroundColor $color
+                Write-Host ("    - Unidad [{0}]  |  {1}  |  Etiqueta: {2,-14} |  Libre: {3} GB" -f $d.DeviceID, $typeStr, $vol, $freeGB) -ForegroundColor $color
             }
         } catch {
-            Write-Host "    ∙ Ingrese manualmente la letra de unidad o ruta destino." -ForegroundColor Gray
+            Write-Host "    - Ingrese manualmente la letra de unidad o ruta destino." -ForegroundColor Gray
         }
     }
 
@@ -2377,7 +2407,7 @@ switch ($a) {
             })
 
             if ($auxApps.Count -eq 0 -and $officeApps.Count -eq 0) {
-                [Console]::WriteLine("  $cSlate∙ Estado Limpio: No se detectaron instalaciones previas en el equipo.$cReset")
+                [Console]::WriteLine("  $cSlate- Estado Limpio: No se detectaron instalaciones previas en el equipo.$cReset")
                 return
             }
 
@@ -2387,9 +2417,9 @@ switch ($a) {
                 if (-not $uString) { return }
 
                 if ($uString -match 'msiexec' -and $app.PSChildName -match '^\{[0-9A-Fa-f-]+\}$') {
-                    [Console]::WriteLine("    $accent❯$cReset $cWhite$($app.DisplayName)$cReset $cSlate[MSI]$cReset")
+                    [Console]::WriteLine("    $accent>$cReset $cWhite$($app.DisplayName)$cReset $cSlate[MSI]$cReset")
                     Start-Process -FilePath "$env:windir\System32\msiexec.exe" -ArgumentList ("/x " + $app.PSChildName + " /qn /norestart") -Wait
-                    [Console]::WriteLine("      $cOk✔ Removido correctamente.$cReset")
+                    [Console]::WriteLine("      $cOk[OK] Removido correctamente.$cReset")
                     return
                 }
 
@@ -2404,11 +2434,11 @@ switch ($a) {
                 }
 
                 if ($exe -and (Test-Path $exe)) {
-                    [Console]::WriteLine("    $accent❯$cReset $cWhite$($app.DisplayName)$cReset $cSlate[ClickToRun]$cReset")
+                    [Console]::WriteLine("    $accent>$cReset $cWhite$($app.DisplayName)$cReset $cSlate[ClickToRun]$cReset")
                     Start-Process -FilePath $exe -ArgumentList $args -Wait
-                    [Console]::WriteLine("      $cOk✔ Removido correctamente.$cReset")
+                    [Console]::WriteLine("      $cOk[OK] Removido correctamente.$cReset")
                 } else {
-                    [Console]::WriteLine("    $cCrit✖ Registro huerfano (ejecutable inexistente): $exe$cReset")
+                    [Console]::WriteLine("    $cCrit[X] Registro huerfano (ejecutable inexistente): $exe$cReset")
                 }
             }
 
@@ -2428,13 +2458,13 @@ switch ($a) {
                 }
             }
         } catch {
-            [Console]::WriteLine("  $cCrit✖ [ERROR CRITICO] $($_.Exception.Message)$cReset")
+            [Console]::WriteLine("  $cCrit[X] [ERROR CRITICO] $($_.Exception.Message)$cReset")
         }
     }
 
-    # 9. ESCANER DE RED LOCAL INTEGRADO (OPCION [7] DEL MENU PRINCIPAL)
+    # 9. ESCANER DE RED LOCAL INTEGRADO (OPCION [6] DEL MENU PRINCIPAL)
     "NET_SCANNER" {
-        $appVer = if ($arg1) { $arg1.Trim() } else { "8.0.1" }
+        $appVer = if ($arg1) { $arg1.Trim() } else { "8.0.2" }
         $wdTimeout = if ($arg2) { $arg2.Trim() } else { "3600" }
 
         $LocalOUI = @{
