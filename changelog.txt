@@ -1,10 +1,10 @@
 ——————————————————————————————————————————————————————
 NUEVAS CARACTERISTICAS
 ——————————————————————————————————————————————————————
-  Nuevo modulo de actualizacion
-  Nuevos Accesos
+  Nuevo modulo de verificación de ips
 
 ——————————————————————————————————————————————————————
 CORRECCION DE ERRORES
 ——————————————————————————————————————————————————————
-  Desplazamiento de la tabla en el aviso de nueva version
+  Correccion de aparicion de signos de interrogacion en
+   la interfaz y barras de progreso
