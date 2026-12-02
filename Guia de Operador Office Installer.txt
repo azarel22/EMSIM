@@ -112,6 +112,12 @@
         - [N] Conservar archivos y salir: Cierra la consola de forma segura.
         - [M] Cancelar operación: Aborta la salida y regresa al Menú Principal.
 
+  [7] Analisis de IPs disponibles
+      ∙ Hace un escaneo de las IPs en la red:
+        - [1] Muestra las direcciones ip disponibles en ese momento. 
+        - [2] Muestra las direcciones ip ocupadas y el dispositivo que la ocupa.
+        - [M] Regresa al Menú Principal.
+
 
 [+] 6. NOTAS IMPORTANTES Y ADVERTENCIAS DE SEGURIDAD
 --------------------------------------------------------------------------------
