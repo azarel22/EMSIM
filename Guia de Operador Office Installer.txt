@@ -104,7 +104,7 @@
         consola mostrando la pantalla de novedades (desde donde se puede abrir
         esta guía presionando [G]).
 
-  [6] Finalizar Sesión / Protocolo de Borrado
+  [0] Finalizar Sesión / Protocolo de Borrado
       ∙ Invoca el protocolo de seguridad de limpieza de medios al concluir el
         trabajo en el equipo:
         - [S] Confirmar eliminación permanente: Destruye toda la carpeta del 
@@ -112,7 +112,7 @@
         - [N] Conservar archivos y salir: Cierra la consola de forma segura.
         - [M] Cancelar operación: Aborta la salida y regresa al Menú Principal.
 
-  [7] Analisis de IPs disponibles
+  [6] Analisis de IPs disponibles
       ∙ Hace un escaneo de las IPs en la red:
         - [1] Muestra las direcciones ip disponibles en ese momento. 
         - [2] Muestra las direcciones ip ocupadas y el dispositivo que la ocupa.
