@@ -2,21 +2,21 @@
 @echo off
 chcp 65001 > nul
 setlocal EnableDelayedExpansion
-title Microsoft Office Deployment Manager
+title Microsoft Office Deployment Manager  By Aza
 
 :: ============================================================================
 :: VARIABLES PERSISTENTES (MODIFICABLES Y GUARDABLES CON [G] EN CONFIGURACION)
 :: ============================================================================
 set "CFG_TIMEOUT=3600"                       
-set "CFG_WATCHDOG=ON"                        
-set "APP_VERSION=7.0.3"                      
+set "CFG_WATCHDOG=OFF"                       
+set "APP_VERSION=8.0.1"                      
 set "GH_VERSION_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/version.txt"
 set "GH_CHANGELOG_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/changelog.txt"
 set "GH_SCRIPT_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/Instalador%%20Pro.bat"
 set "GH_GUIDE_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/Guia%%20de%%20Operador%%20Office%%20Installer.txt"
 :: ============================================================================
 
-:: Escalado de privilegios de Administrador[cite: 1, 4]
+:: Escalado de privilegios de Administrador
 net session >nul 2>&1
 if %errorLevel% neq 0 (
     powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
@@ -28,7 +28,7 @@ for /F "delims=#" %%E in ('"prompt #$E# & echo on & for %%b in (1) do rem"') do 
 echo %ESC%[?25l
 
 :: ============================================================================
-:: PALETA DE COLORES INSTITUCIONAL / EMPRESARIAL PERSONALIZADA[cite: 1]
+:: PALETA DE COLORES INSTITUCIONAL / EMPRESARIAL PERSONALIZADA
 :: ============================================================================
 set "C_BORDER=%ESC%[38;2;70;82;102m"
 set "C_SLATE=%ESC%[38;2;130;145;165m"
@@ -82,13 +82,21 @@ if /I not "!CFG_WATCHDOG!"=="ON" del /f /q "%ACTIVITY_FILE%" >nul 2>&1
 set "BIOS_SN=GENERIC-SN"
 set "UPD_AVAILABLE=NO"
 set "REMOTE_VER=!APP_VERSION!"
+set "HAS_OFFICE=NO"
+set "OFFICE_SHORT=Ninguno"
+set "OFFICE_LIC=Sin Licencia"
+set "OFFICE_LIC_STATE=CRIT"
 
 call :PS_GET "BOOT_INIT" "%CARPETA_LIMPIA%" "!CFG_TIMEOUT!" "BOOT_DATA"
 if defined BOOT_DATA (
-    for /f "tokens=1,2,3 delims=|" %%A in ("!BOOT_DATA!") do (
+    for /f "tokens=1-7 delims=|" %%A in ("!BOOT_DATA!") do (
         set "BIOS_SN=%%A"
         set "UPD_AVAILABLE=%%B"
         set "REMOTE_VER=%%C"
+        set "HAS_OFFICE=%%D"
+        set "OFFICE_SHORT=%%E"
+        set "OFFICE_LIC=%%F"
+        set "OFFICE_LIC_STATE=%%G"
     )
 )
 
@@ -138,7 +146,7 @@ if !INTENTOS! gtr 0 set "AUTH_STATE_TXT=%C_CRIT%Advertencia: Intento fallido !IN
 echo.
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_HEADER%  MICROSOFT OFFICE DEPLOYMENT MANAGER                       %C_RESET%%BG_HEADER%%ESC%[63Gv!APP_VERSION!%ESC%[72G%C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_HEADER%  MICROSOFT OFFICE DEPLOYMENT MANAGER    By Aza             %C_RESET%%BG_HEADER%%ESC%[63Gv!APP_VERSION!%ESC%[72G%C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%│%C_SLATE%  Sistema Institucional de Provisionamiento y Licenciamiento KMS    %C_BORDER%│%C_RESET%
 if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%├────────────────────────────────────────────────────────────────────┤%C_RESET%
@@ -207,28 +215,32 @@ goto EJECUTAR_BORRADO
 
 
 :: ============================================================================
-:: MENU PRINCIPAL (LIMPIEZA VISIBLE PARA TODOS, SIN FILA DE COMANDOS ACTIVOS)
+:: MENU PRINCIPAL (BARRA OFFICE CONDICIONAL + ESCANER DE RED INTEGRADO)
 :: ============================================================================
 :MENU
 if /I "!CFG_WATCHDOG!"=="ON" echo !CFG_TIMEOUT!>"%ACTIVITY_FILE%"
 call :FORMAT_TIME "!CFG_TIMEOUT!"
 
-if /I "!AUTH_MODE!"=="ADMIN" (
-    if /I "!UPD_AVAILABLE!"=="YES" (mode con: cols=74 lines=53) else (mode con: cols=74 lines=49)
-) else (
-    if /I "!UPD_AVAILABLE!"=="YES" (mode con: cols=74 lines=48) else (mode con: cols=74 lines=44)
-)
+set /a "WIN_LINES=47"
+if /I "!AUTH_MODE!"=="ADMIN" set /a "WIN_LINES+=5"
+if /I "!UPD_AVAILABLE!"=="YES" set /a "WIN_LINES+=4"
+if /I "!HAS_OFFICE!"=="YES" set /a "WIN_LINES+=2"
+mode con: cols=74 lines=!WIN_LINES!
 cls
 
 set "WD_MENU_TXT=%C_WARN_DIM%○ Desactivado [OFF]"
 if /I "!CFG_WATCHDOG!"=="ON" set "WD_MENU_TXT=%C_OK%%C_BLINK%●%C_RESET%%C_OK% Activo [!TIME_STR!]"
 
-set "ROLE_TXT=%C_OK%◆ OPERADOR     "
+set "ROLE_TXT=%C_OK%■ OPERADOR     "
 if /I "!AUTH_MODE!"=="ADMIN" set "ROLE_TXT=%C_WARN%★ ADMIN        "
 
-set "SEC3_TITLE=%C_CORP%CONTROL DE SESION Y SEGURIDAD                                     "
-if /I "!UPD_AVAILABLE!"=="YES" set "SEC3_TITLE=%C_CORP%ACTUALIZACIONES Y CONTROL DE SESION                               "
-if /I "!AUTH_MODE!"=="ADMIN" set "SEC3_TITLE=%C_CORP%ADMINISTRACION, CLONACION USB Y SISTEMA [ADMIN]                   "
+set "OFFICE_LIC_COLOR=%C_WARN%"
+if /I "!OFFICE_LIC_STATE!"=="OK" set "OFFICE_LIC_COLOR=%C_OK%"
+if /I "!OFFICE_LIC_STATE!"=="CRIT" set "OFFICE_LIC_COLOR=%C_CRIT%"
+
+set "SEC3_TITLE=%C_CORP%DIAGNOSTICO DE RED, SESION Y SEGURIDAD                            "
+if /I "!UPD_AVAILABLE!"=="YES" set "SEC3_TITLE=%C_CORP%ACTUALIZACIONES, DIAGNOSTICO Y CONTROL DE SESION                  "
+if /I "!AUTH_MODE!"=="ADMIN" set "SEC3_TITLE=%C_CORP%DIAGNOSTICO, ADMINISTRACION Y SISTEMA [ADMIN]                     "
 
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
@@ -238,7 +250,10 @@ if /I "!UPD_AVAILABLE!"=="YES" echo   %C_BORDER%│  %BG_UPD% %C_BLINK%▲%C_RES
 echo   %C_BORDER%├───────────────────────┬──────────────────────────┬─────────────────┤%C_RESET%
 echo   %C_BORDER%│%C_SLATE%  Serie del Equipo     %C_BORDER%│%C_SLATE%  Protector de Inactividad%C_BORDER%│%C_SLATE%  Nivel Acceso   %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│  %C_CYAN%!BIOS_SN!%C_RESET%%ESC%[27G%C_BORDER%│  !WD_MENU_TXT!%ESC%[54G%C_BORDER%│  !ROLE_TXT!%ESC%[72G%C_BORDER%│%C_RESET%
-echo   %C_BORDER%├───────────────────────┴──────────────────────────┴─────────────────┤%C_RESET%
+if /I "!HAS_OFFICE!"=="YES" echo   %C_BORDER%├───────────────────────┼──────────────────────────┴─────────────────┤%C_RESET%
+if /I "!HAS_OFFICE!"=="YES" echo   %C_BORDER%│  %C_SLATE%Suite: %C_WHITE%!OFFICE_SHORT!%ESC%[27G%C_BORDER%│  %C_SLATE%Licencia: !OFFICE_LIC_COLOR!!OFFICE_LIC!%ESC%[72G%C_BORDER%│%C_RESET%
+if /I "!HAS_OFFICE!"=="YES" echo   %C_BORDER%├───────────────────────┴────────────────────────────────────────────┤%C_RESET%
+if /I not "!HAS_OFFICE!"=="YES" echo   %C_BORDER%├───────────────────────┴──────────────────────────┴─────────────────┤%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%│  %C_CORP%PAQUETES DE INSTALACION Y MANTENIMIENTO                           %C_BORDER%│%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
@@ -266,6 +281,8 @@ echo   %C_BORDER%│  !SEC3_TITLE!%C_BORDER%│%C_RESET%
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%├──────┬───────────────────────────────────────────┬─────────────────┤%C_RESET%
 echo   %C_BORDER%│      │                                           │                 │%C_RESET%
+echo   %C_BORDER%│ %C_CYAN%[7]  %C_BORDER%│ %C_WHITE%Escaner de Red Local [IPs Libres y OUI]   %C_BORDER%│ %C_CYAN%Subred/ARP/MAC  %C_BORDER%│%C_RESET%
+echo   %C_BORDER%│      │                                           │                 │%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_CYAN%[C]  %C_BORDER%│ %C_TEXT%Panel de Configuracion del Sistema        %C_BORDER%│ %C_SLATE%Watchdog/Tiempo %C_BORDER%│%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│      │                                           │                 │%C_RESET%
 if /I "!AUTH_MODE!"=="ADMIN" echo   %C_BORDER%│ %C_OK%[E]  %C_BORDER%│ %C_TEXT%Exportar Kit a USB / Ruta [Modo Operador] %C_BORDER%│ %C_OK%Clonador Activo %C_BORDER%│%C_RESET%
@@ -291,6 +308,7 @@ if "!OPCION!"=="2" goto OFFICE2019
 if "!OPCION!"=="3" goto SOLO_DESINSTALAR
 if "!OPCION!"=="4" goto REPARACION_OFICIAL
 if "!OPCION!"=="5" goto REPARACION_FORZADA
+if "!OPCION!"=="7" goto MODULO_ESCANER_RED
 if /I "!OPCION!"=="R" goto Rick
 if /I "!OPCION!"=="MG" goto Masgrave
 
@@ -309,13 +327,39 @@ if /I "!AUTH_MODE!"=="ADMIN" (
     if "!OPCION!"=="6" goto SALIR_AUTODESTRUCCION
 )
 
-:: Si esta en modo OPERADOR y escribe la contrasena de ADMIN ("M4drUg4d0r"), escalar a ADMIN al instante
+:: Si esta en modo OPERADOR y escribe la contrasena de ADMIN, escalar a ADMIN al instante
 call :PS_GET "VERIFY_PASS" "!OPCION!" "" "MENU_ESC_RES"
 if "!MENU_ESC_RES!"=="ADMIN" (
     set "AUTH_MODE=ADMIN"
     goto MENU
 )
 goto MENU
+
+
+:: ============================================================================
+:: MODULO [7]: ESCANER DE RED TUI INTEGRADO (DISENO INSTITUCIONAL 74 COLS)
+:: ============================================================================
+:MODULO_ESCANER_RED
+if /I "!CFG_WATCHDOG!"=="ON" echo !CFG_TIMEOUT!>"%ACTIVITY_FILE%"
+call :PS_EXEC "NET_SCANNER" "!APP_VERSION!" "!CFG_TIMEOUT!"
+if /I "!CFG_WATCHDOG!"=="ON" echo !CFG_TIMEOUT!>"%ACTIVITY_FILE%"
+goto MENU
+
+
+:: ============================================================================
+:: REFRESCO SILENCIOSO DEL ESTADO DE OFFICE
+:: ============================================================================
+:REFRESH_OFFICE
+call :PS_GET "CHECK_OFFICE" "" "" "OFF_DATA"
+if defined OFF_DATA (
+    for /f "tokens=1-4 delims=|" %%A in ("!OFF_DATA!") do (
+        set "HAS_OFFICE=%%A"
+        set "OFFICE_SHORT=%%B"
+        set "OFFICE_LIC=%%C"
+        set "OFFICE_LIC_STATE=%%D"
+    )
+)
+exit /b
 
 
 :: ============================================================================
@@ -343,7 +387,7 @@ exit
 
 
 :: ============================================================================
-:: OPCIONES [4] Y [5]: REPARACION OFICIAL Y FORZADA DE OFFICE (TODOS LOS ROLES)[cite: 4]
+:: OPCIONES [4] Y [5]: REPARACION OFICIAL Y FORZADA DE OFFICE
 :: ============================================================================
 :REPARACION_OFICIAL
 cls
@@ -358,6 +402,7 @@ echo %ESC%[?25l
 echo.
 echo   %C_BORDER%──────────────────────────────────────────────────────────────────────%C_RESET%
 pause
+call :REFRESH_OFFICE
 goto MENU
 
 :REPARACION_FORZADA
@@ -393,6 +438,7 @@ echo   %C_BORDER%│%BG_OK%  REPARACION FORZADA COMPLETADA EXITOSAMENTE         
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
 pause
+call :REFRESH_OFFICE
 goto MENU
 
 
@@ -593,7 +639,7 @@ exit
 
 
 :: ============================================================================
-:: CENTRO DE ACTUALIZACIONES OTA (REEMPLAZO ATOMICO EXTERNO SIN BUG "ice16")
+:: CENTRO DE ACTUALIZACIONES OTA (REEMPLAZO ATOMICO EXTERNO + WATCHDOG POR ROL)
 :: ============================================================================
 :GITHUB_UPDATER
 mode con: cols=74 lines=20
@@ -653,7 +699,7 @@ if /I not "!AUTH_MODE!"=="ADMIN" echo. & echo   %BG_OK% AUTORIZADO %C_RESET% %C_
 echo.
 call :PROGRESS_BAR "Descargando nueva version y Guia de Operador desde GitHub..." "%C_UPD%"
 
-:: Descarga segura a archivo temporal (NO modifica este .bat en vivo para evitar desfase de puntero CMD)
+:: Descarga segura a archivo temporal (preserva Watchdog OFF si es ADMIN, ON si es USER)
 call :PS_GET "STAGE_UPDATE" "%~dp0Guia de Operador Office Installer.txt" "%OTA_STAGE_FILE%" "STAGE_RES"
 
 if "!STAGE_RES!"=="OK" (
@@ -692,7 +738,7 @@ goto MENU
 
 
 :: ============================================================================
-:: MODULOS SECUNDARIOS Y LOGS (EASTER EGG 'R' Y MODULO 'MG')[cite: 1]
+:: MODULOS SECUNDARIOS Y LOGS (EASTER EGG 'R' Y MODULO 'MG')
 :: ============================================================================
 :Rick
 mode con: cols=70 lines=35
@@ -706,8 +752,8 @@ goto MENU
 :Masgrave
 mode con: cols=74 lines=22
 cls
-call :REGISTRAR_LOG "PAA999" "INICIADO"
 echo.
+start powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://get.activated.win | iex"
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
 echo   %C_BORDER%│%BG_HEADER%  MODULO DE EJECUCION AUXILIAR  •  POWERSHELL ELEVATION             %C_RESET%%C_BORDER%│%C_RESET%
@@ -720,16 +766,15 @@ echo   %C_BORDER%│  %BG_OK% [PROCESO] %C_RESET% %C_OK%Script ejecutado en segu
 echo   %C_BORDER%│                                                                    │%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
+pause
 ping 127.0.0.1 -n 4 >nul
 goto MENU
 
-:REGISTRAR_LOG
-echo [%DATE% %TIME%] SN:!BIOS_SN! - Codigo:%~1 - Estado:%~2 >> "%~dp0actividad_sistema.log"
 exit /b
 
 
 :: ============================================================================
-:: FUNCION: BARRA DE PROGRESO CORPORATIVA[cite: 1]
+:: FUNCION: BARRA DE PROGRESO CORPORATIVA
 :: ============================================================================
 :PROGRESS_BAR
 setlocal EnableDelayedExpansion
@@ -740,7 +785,7 @@ echo   %C_TEXT%  ∙ !MSG!%C_RESET%
 set "bar="
 set "space=─────────────────────────"
 for /L %%i in (1,1,25) do (
-    set "bar=!bar!━"
+    set "bar=!bar!█"
     set /a "pct=%%i * 4"
     <nul set /p "=%ESC%[1G    %C_BORDER%[!COLOR!!bar!%C_BORDER%!space:~%%i!] %C_WHITE%!pct!%%%C_RESET%"
     pathping -p 10 -q 1 localhost >nul
@@ -751,24 +796,35 @@ exit /b
 
 
 :: ============================================================================
-:: MODULO: OFFICE 2024 (CON BOVEDA CIFRADA EN RAM SIN LLAVE EN TEXTO PLANO)[cite: 1]
+:: MODULO: OFFICE 2024 (VISTA CORPORATIVA POR FASES)
 :: ============================================================================
 :OFFICE2024
+mode con: cols=74 lines=38
 cls
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_HEADER%  IMPLEMENTACION DE SOFTWARE: MICROSOFT OFFICE 2024 LTSC            %C_RESET%%C_BORDER%│%C_RESET%
-echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
-echo.
-call :DESINSTALAR
+echo   %C_BORDER%│%BG_HEADER%  DESPLIEGUE CORPORATIVO: MICROSOFT OFFICE 2024 LTSC        %C_RESET%%BG_HEADER%%ESC%[63Gv!APP_VERSION!%ESC%[72G%C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%├──────────────────────────────────┬─────────────────────────────────┤%C_RESET%
+echo   %C_BORDER%│  %C_SLATE%Equipo: %C_CYAN%!BIOS_SN!%ESC%[38G%C_BORDER%│  %C_SLATE%Paquete: %C_O24%Office 2024 LTSC%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└──────────────────────────────────┴─────────────────────────────────┘%C_RESET%
 
+if /I "!HAS_OFFICE!"=="YES" call :DESINSTALAR
+
+echo.
+echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
+echo   %C_BORDER%│  %BG_INFO% INSTALACION %C_RESET% %C_WHITE%Despliegue desatendido de Microsoft Office 2024%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PROGRESS_BAR "Preparando entorno e inicializando motor ClickToRun..." "%C_O24%"
 echo.
-echo   %C_O24%  ❯ Ejecutando instalacion desatendida de Office 2024...%C_RESET%
+echo   %C_O24%  ❯ Ejecutando instalador oficial [config.xml]...%C_RESET%
 echo   %C_SLATE%    Operacion en curso. Por favor, no cierre esta ventana.%C_RESET%
 start /B /wait "" "%~dp0Office 2024\setup.exe" /configure "%~dp0Office 2024\config.xml"
 echo   %C_OK%  ✔ Instalacion base finalizada correctamente.%C_RESET%
 
+echo.
+echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
+echo   %C_BORDER%│  %BG_UPD% LICENCIAMIENTO %C_RESET% %C_WHITE%Inyeccion y validacion de clave en memoria RAM%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PROGRESS_BAR "Desencriptando licencia corporativa en memoria RAM..." "%C_CYAN%"
 set "OFFICE_PATH="
 if exist "%ProgramFiles%\Microsoft Office\Office16\ospp.vbs" set "OFFICE_PATH=%ProgramFiles%\Microsoft Office\Office16"
@@ -776,8 +832,12 @@ if exist "%ProgramFiles(x86)%\Microsoft Office\Office16\ospp.vbs" set "OFFICE_PA
 
 if not defined OFFICE_PATH (
     echo.
-    echo   %BG_CRIT% ERROR %C_RESET% %C_CRIT%No se encontro ospp.vbs. La instalacion no pudo completarse.%C_RESET%
+    echo   %C_CRIT%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
+    echo   %C_CRIT%│%BG_CRIT%  ✖ ERROR: No se encontro ospp.vbs. Instalacion incompleta.          %C_RESET%%C_CRIT%│%C_RESET%
+    echo   %C_CRIT%└────────────────────────────────────────────────────────────────────┘%C_RESET%
+    echo.
     pause
+    call :REFRESH_OFFICE
     goto CONDITIONAL_EXIT
 )
 
@@ -794,36 +854,45 @@ echo   %C_OK%  ✔ Producto validado y activado correctamente.%C_RESET%
 cd /d "%~dp0"
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_OK%  PROCESO COMPLETADO: MICROSOFT OFFICE 2024 OPERATIVO               %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_OK%  ✔ PROCESO COMPLETADO: MICROSOFT OFFICE 2024 LTSC OPERATIVO         %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
+call :REFRESH_OFFICE
 pause
 goto CONDITIONAL_EXIT
 
 
 :: ============================================================================
-:: MODULO: OFFICE 2019[cite: 1]
+:: MODULO: OFFICE 2019 (VISTA CORPORATIVA POR FASES)
 :: ============================================================================
 :OFFICE2019
+mode con: cols=74 lines=34
 cls
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_HEADER%  IMPLEMENTACION DE SOFTWARE: MICROSOFT OFFICE 2019 PRO             %C_RESET%%C_BORDER%│%C_RESET%
-echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
-echo.
-call :DESINSTALAR
+echo   %C_BORDER%│%BG_HEADER%  DESPLIEGUE CORPORATIVO: MICROSOFT OFFICE 2019 PRO         %C_RESET%%BG_HEADER%%ESC%[63Gv!APP_VERSION!%ESC%[72G%C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%├──────────────────────────────────┬─────────────────────────────────┤%C_RESET%
+echo   %C_BORDER%│  %C_SLATE%Equipo: %C_CYAN%!BIOS_SN!%ESC%[38G%C_BORDER%│  %C_SLATE%Paquete: %C_O19%Office 2019 Pro%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└──────────────────────────────────┴─────────────────────────────────┘%C_RESET%
 
+if /I "!HAS_OFFICE!"=="YES" call :DESINSTALAR
+
+echo.
+echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
+echo   %C_BORDER%│  %BG_WARN% INSTALACION %C_RESET% %C_WHITE%Despliegue desatendido de Microsoft Office 2019%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PROGRESS_BAR "Preparando entorno e inicializando motor ClickToRun..." "%C_O19%"
 echo.
-echo   %C_O19%  ❯ Ejecutando instalacion desatendida de Office 2019...%C_RESET%
+echo   %C_O19%  ❯ Ejecutando instalador oficial [Office2019-Basico-OK.xml]...%C_RESET%
 echo   %C_SLATE%    Operacion en curso. Por favor, no cierre esta ventana.%C_RESET%
 start /B /wait "" "%~dp0Office 2019\setup.exe" /configure "%~dp0Office 2019\Office2019-Basico-OK.xml"
 echo   %C_OK%  ✔ Instalacion base finalizada correctamente.%C_RESET%
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_OK%  PROCESO COMPLETADO: MICROSOFT OFFICE 2019 OPERATIVO               %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_OK%  ✔ PROCESO COMPLETADO: MICROSOFT OFFICE 2019 PRO OPERATIVO          %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
+call :REFRESH_OFFICE
 pause
 goto CONDITIONAL_EXIT
 
@@ -833,28 +902,34 @@ goto SALIR_AUTODESTRUCCION
 
 
 :: ============================================================================
-:: MODULO: DESINSTALACION[cite: 1]
+:: MODULO: DESINSTALACION (VISTA CORPORATIVA POR FASES)
 :: ============================================================================
 :SOLO_DESINSTALAR
+mode con: cols=74 lines=34
 cls
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_HEADER%  MANTENIMIENTO: REMOCION PROFUNDA DE VERSIONES PREVIAS             %C_RESET%%C_BORDER%│%C_RESET%
-echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
-echo.
+echo   %C_BORDER%│%BG_HEADER%  MANTENIMIENTO: REMOCION PROFUNDA DE OFFICE Y COMPLEMENTOS %C_RESET%%BG_HEADER%%ESC%[63Gv!APP_VERSION!%ESC%[72G%C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%├──────────────────────────────────┬─────────────────────────────────┤%C_RESET%
+echo   %C_BORDER%│  %C_SLATE%Equipo: %C_CYAN%!BIOS_SN!%ESC%[38G%C_BORDER%│  %C_SLATE%Alcance: %C_UNINST%OneNote/Visio/Access+OFC%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└──────────────────────────────────┴─────────────────────────────────┘%C_RESET%
 call :DESINSTALAR
 echo.
 echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
-echo   %C_BORDER%│%BG_OK%  PROCESO DE LIMPIEZA FINALIZADO CORRECTAMENTE                      %C_RESET%%C_BORDER%│%C_RESET%
+echo   %C_BORDER%│%BG_OK%  ✔ PROCESO DE LIMPIEZA FINALIZADO CORRECTAMENTE                    %C_RESET%%C_BORDER%│%C_RESET%
 echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 echo.
+call :REFRESH_OFFICE
 pause
 goto MENU
 
 :DESINSTALAR
-echo   %C_UNINST%  ∙ Analizando colmenas del registro en busca de instalaciones...%C_RESET%
+echo.
+echo   %C_BORDER%┌────────────────────────────────────────────────────────────────────┐%C_RESET%
+echo   %C_BORDER%│  %BG_CRIT% DESINSTALACION %C_RESET% %C_WHITE%Purga ordenada: Complementos ─► Suite Office%ESC%[72G%C_BORDER%│%C_RESET%
+echo   %C_BORDER%└────────────────────────────────────────────────────────────────────┘%C_RESET%
 call :PS_EXEC "UNINSTALL"
-echo   %C_OK%  ✔ Verificacion del sistema concluida.%C_RESET%
+echo   %C_OK%  ✔ Verificacion y limpieza del sistema concluidas.%C_RESET%
 goto :eof
 
 
@@ -885,7 +960,7 @@ exit /b
 
 
 :: ============================================================================
-:: SALIDA Y AUTODESTRUCCION (EXCLUSIVO PARA OPERADORES)[cite: 1]
+:: SALIDA Y AUTODESTRUCCION (EXCLUSIVO PARA OPERADORES)
 :: ============================================================================
 :SALIR_AUTODESTRUCCION
 if /I "!AUTH_MODE!"=="ADMIN" goto SALIR_ADMIN_DIRECTO
@@ -927,7 +1002,7 @@ exit
 
 
 :: ============================================================================
-:: GATITO CALIBRADO A 5 SEGUNDOS EXACTOS (PASO DE COLOR 3 + DELAY 85)[cite: 1]
+:: GATITO CALIBRADO A 5 SEGUNDOS EXACTOS (PASO DE COLOR 3 + DELAY 85)
 :: ============================================================================
 :ANIMACION_GATITO
 reg add "HKCU\Console" /v "FaceName" /t REG_SZ /d "NSimSun" /f >nul 2>&1
@@ -1019,7 +1094,7 @@ goto :eof
 
 
 :: ============================================================================
-:: BORRADO ULTRARRAPIDO EN WINDOWS 10 Y 11 (NOMBRES DE ARCHIVO LIMPIOS)[cite: 1]
+:: BORRADO ULTRARRAPIDO EN WINDOWS 10 Y 11 (NOMBRES DE ARCHIVO LIMPIOS)
 :: ============================================================================
 :EJECUTAR_BORRADO
 reg add "HKCU\Console" /v "FaceName" /t REG_SZ /d "Consolas" /f >nul 2>&1
@@ -1050,7 +1125,8 @@ exit
 # =============================================================================
 # NUCLEO NATIVO DE POWERSHELL (CERO CONTRASENAS EN TEXTO PLANO, BORDES EXACTOS)
 # =============================================================================
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::InputEncoding  = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $f        = $env:SELF_FILE
@@ -1062,6 +1138,84 @@ $outF     = $env:PS_OUT_FILE
 $actFile  = $env:ACTIVITY_FILE
 $clCache  = $env:CHANGELOG_CACHE
 $utf8No   = New-Object System.Text.UTF8Encoding($false)
+
+# Caracteres de barra construidos de forma nativa en .NET (100% compatibles con Consolas)
+$CH_FILL  = [char]0x2588
+$CH_EMPTY = [char]0x2500
+
+# Deteccion rapida de Office instalado (version corta) y licencia real con clave parcial
+function Get-OfficeStatusInfo() {
+    $hasOffice = "NO"
+    $shortName = "Ninguno"
+    $licText   = "Sin Licencia"
+    $licState  = "CRIT"
+
+    try {
+        $paths = @(
+            'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        )
+        $apps = Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object {
+            $_.DisplayName -match 'Microsoft (Office|365|Visio|Project|OneNote|Access)' -and
+            $_.DisplayName -notmatch 'Proofing|Language Pack|MUI|Web Components|Update|Viewer|Interop|Shared'
+        }
+
+        $c2r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
+        $relIds = if ($c2r -and $c2r.ProductReleaseIds) { [string]$c2r.ProductReleaseIds } else { "" }
+
+        if ($apps -or -not [string]::IsNullOrWhiteSpace($relIds)) {
+            $hasOffice = "YES"
+            $allNames = (($apps | ForEach-Object { $_.DisplayName }) -join " ") + " " + $relIds
+
+            if ($allNames -match '365|O365') { $shortName = "Office 365" }
+            elseif ($allNames -match '2024') { $shortName = "Office 2024" }
+            elseif ($allNames -match '2021') { $shortName = "Office 2021" }
+            elseif ($allNames -match '2019') { $shortName = "Office 2019" }
+            elseif ($allNames -match '2016') { $shortName = "Office 2016" }
+            elseif ($allNames -match '2013') { $shortName = "Office 2013" }
+            elseif ($allNames -match 'Visio|Project|OneNote|Access') { $shortName = "Apps Office" }
+            else { $shortName = "Office" }
+
+            try {
+                $lics = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='0ff1ce15-a989-479d-af46-f275c6370663' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue
+                if ($lics) {
+                    $sel = $lics | Where-Object { $_.LicenseStatus -eq 1 } | Select-Object -First 1
+                    if (-not $sel) { $sel = $lics | Select-Object -First 1 }
+
+                    $rawName = [string]$sel.Name
+                    $cleanLic = $rawName -replace '^Office\s*\d+,\s*', '' `
+                                         -replace '^Office\d*', '' `
+                                         -replace '\s+edition$', '' `
+                                         -replace '_Client_AE', '' `
+                                         -replace '_AE', '' `
+                                         -replace '_', ' '
+                    $cleanLic = ($cleanLic -replace '\s+', ' ').Trim()
+                    if ([string]::IsNullOrWhiteSpace($cleanLic)) { $cleanLic = "Licencia Office" }
+
+                    $pKey = [string]$sel.PartialProductKey
+                    if ($pKey) {
+                        $maxNameLen = 23
+                        if ($cleanLic.Length -gt $maxNameLen) { $cleanLic = $cleanLic.Substring(0, $maxNameLen).Trim() }
+                        $licText = "$cleanLic [$pKey]"
+                    } else {
+                        if ($cleanLic.Length -gt 31) { $cleanLic = $cleanLic.Substring(0, 31).Trim() }
+                        $licText = $cleanLic
+                    }
+
+                    switch ([int]$sel.LicenseStatus) {
+                        1 { $licState = "OK" }
+                        2 { $licState = "WARN" }
+                        3 { $licState = "WARN" }
+                        5 { $licState = "WARN" }
+                        default { $licState = "CRIT" }
+                    }
+                }
+            } catch {}
+        }
+    } catch {}
+
+    return ($hasOffice + "|" + $shortName + "|" + $licText + "|" + $licState)
+}
 
 function Start-WatchdogDaemon($targetDir) {
     $pidFile      = Join-Path $env:TEMP "modm_wd_daemon.pid"
@@ -1146,8 +1300,8 @@ function Draw-BootProgress([int]$pct, [string]$statusText) {
     $totalBlocks = 36
     $filled = [Math]::Floor(($pct / 100.0) * $totalBlocks)
     $empty  = $totalBlocks - $filled
-    $barStr = ("━" * $filled)
-    $empStr = ("─" * $empty)
+    $barStr = New-Object string($CH_FILL, $filled)
+    $empStr = New-Object string($CH_EMPTY, $empty)
     if ($statusText.Length -gt 58) { $statusText = $statusText.Substring(0, 58) }
     $padStatus = $statusText.PadRight(58, ' ')
     $pctStr    = $pct.ToString().PadLeft(3, ' ')
@@ -1205,7 +1359,7 @@ function Test-AuthCredential([string]$cleanInput) {
     return "FAIL"
 }
 
-# Imprime una fila de 68 caracteres internos exactos con bordes perfectamente alineados (sin depender de saltos ANSI)
+# Imprime una fila de 68 caracteres internos exactos con bordes perfectamente alineados
 function Write-BoxRow([string]$plainText, [string]$colorCode) {
     $e = [char]27
     $cBorder = "$e[38;2;70;82;102m"
@@ -1267,9 +1421,357 @@ function Render-StyledChangelog([string]$filePath) {
     }
 }
 
+# =============================================================================
+# FUNCIONES DEL MODULO DE ESCANEO DE RED TUI (INTEGRADO)
+# =============================================================================
+function Convert-NetIPToUInt32([string]$IP) {
+    $bytes = ([System.Net.IPAddress]::Parse($IP)).GetAddressBytes()
+    [Array]::Reverse($bytes)
+    return [System.BitConverter]::ToUInt32($bytes, 0)
+}
+
+function Convert-NetUInt32ToIP([uint32]$IntIP) {
+    $bytes = [System.BitConverter]::GetBytes($IntIP)
+    [Array]::Reverse($bytes)
+    return ([System.Net.IPAddress]::new($bytes)).ToString()
+}
+
+function Get-NetActiveConfig {
+    $netConfigs = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object {
+        $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up'
+    }
+    foreach ($cfg in $netConfigs) {
+        $ipv4 = $cfg.IPv4Address | Where-Object { $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1
+        if ($ipv4) {
+            return [PSCustomObject]@{
+                InterfaceAlias = $cfg.InterfaceAlias
+                LocalIP        = $ipv4.IPAddress
+                PrefixLength   = [int]$ipv4.PrefixLength
+                Gateway        = $cfg.IPv4DefaultGateway.NextHop
+                LocalMAC       = ($cfg.NetAdapter.MacAddress -replace '-', ':').ToUpper()
+            }
+        }
+    }
+    return $null
+}
+
+function Resolve-NetMacVendor([string]$MacAddress, [hashtable]$LocalOUI, [hashtable]$OuiCache) {
+    if ([string]::IsNullOrWhiteSpace($MacAddress) -or $MacAddress -eq "N/A") { return "Desconocido" }
+    $cleanMac = ($MacAddress -replace '[^0-9A-Fa-f]', '').ToUpper()
+    if ($cleanMac.Length -lt 6) { return "Desconocido" }
+
+    # MAC Aleatoria / Localmente Administrada (2, 6, A, E)
+    $secondChar = $cleanMac.Substring(1, 1)
+    if ($secondChar -in @('2', '6', 'A', 'E')) { return "Privado / MAC Aleatoria" }
+
+    $oui = $cleanMac.Substring(0, 6)
+    if ($OuiCache.ContainsKey($oui)) { return $OuiCache[$oui] }
+    if ($LocalOUI.ContainsKey($oui)) {
+        $OuiCache[$oui] = $LocalOUI[$oui]
+        return $LocalOUI[$oui]
+    }
+
+    try {
+        $url = "https://api.maclookup.app/v2/macs/$oui"
+        $req = [System.Net.HttpWebRequest]::Create($url)
+        $req.Method = "GET"
+        $req.Timeout = 1000
+        $req.ReadWriteTimeout = 1000
+        $req.UserAgent = "MODM-NetScanner/8.0"
+        $req.Accept = "application/json"
+
+        $resp = $req.GetResponse()
+        if ($resp.ContentType -match "text/html") {
+            $resp.Close()
+            $OuiCache[$oui] = "Privado / Oculto"
+            return "Privado / Oculto"
+        }
+
+        $reader = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+        $body = $reader.ReadToEnd()
+        $reader.Close()
+        $resp.Close()
+
+        if ($body -match "<html|<!doctype|<head|<body|<script|cloudflare|blocked|denied") {
+            $OuiCache[$oui] = "Privado / Oculto"
+            return "Privado / Oculto"
+        }
+
+        $json = $body | ConvertFrom-Json
+        if ($json -and $json.found -eq $true -and -not [string]::IsNullOrWhiteSpace($json.company)) {
+            $company = ($json.company.Trim()) -replace '[<>`r`n`t]', ''
+            $OuiCache[$oui] = $company
+            return $company
+        }
+    } catch {}
+
+    $OuiCache[$oui] = "Privado / Oculto"
+    return "Privado / Oculto"
+}
+
+function Invoke-IntegratedNetScan([string]$appVer, [hashtable]$LocalOUI, [hashtable]$OuiCache) {
+    $e = [char]27
+    $cBorder = "$e[38;2;70;82;102m"
+    $cSlate  = "$e[38;2;130;145;165m"
+    $cWhite  = "$e[38;2;255;255;255m"
+    $cCyan   = "$e[38;2;56;189;248m"
+    $bgHead  = "$e[48;2;20;32;52m$e[38;2;255;255;255m"
+    $cReset  = "$e[0m"
+
+    try {
+        [Console]::SetWindowSize(74, 15)
+        [Console]::SetBufferSize(74, 15)
+    } catch {}
+
+    $hdrTitle = ("  MODULO DE DIAGNOSTICO Y ESCANEO DE RED LOCAL").PadRight(58, ' ') + ("v$appVer").PadLeft(8, ' ') + "  "
+
+    [Console]::Clear()
+    [Console]::WriteLine("")
+    [Console]::WriteLine("  $cBorder┌────────────────────────────────────────────────────────────────────┐$cReset")
+    [Console]::WriteLine("  $cBorder│$bgHead$hdrTitle$cReset$cBorder│$cReset")
+    [Console]::WriteLine("  $cBorder├────────────────────────────────────────────────────────────────────┤$cReset")
+    [Console]::WriteLine("  $cBorder│                                                                    │$cReset")
+    [Console]::WriteLine("  $cBorder│                                                                    │$cReset")
+    [Console]::WriteLine("  $cBorder│                                                                    │$cReset")
+    [Console]::WriteLine("  $cBorder│                                                                    │$cReset")
+    [Console]::WriteLine("  $cBorder│                                                                    │$cReset")
+    [Console]::WriteLine("  $cBorder└────────────────────────────────────────────────────────────────────┘$cReset")
+
+    $drawScanBar = {
+        param([int]$pct, [string]$msg)
+        $blocks = 36
+        $fCount = [Math]::Floor(($pct / 100.0) * $blocks)
+        $eCount = $blocks - $fCount
+        $bStr = New-Object string($CH_FILL, $fCount)
+        $eStr = New-Object string($CH_EMPTY, $eCount)
+        if ($msg.Length -gt 58) { $msg = $msg.Substring(0, 58) }
+        $pMsg = $msg.PadRight(58, ' ')
+        $pPct = $pct.ToString().PadLeft(3, ' ')
+        [Console]::Write("$e[5;1H  $cBorder│$cReset  $cSlate$pMsg$cReset$e[72G$cBorder│$cReset")
+        [Console]::Write("$e[7;1H  $cBorder│$cReset    $cBorder[$cCyan$bStr$cBorder$eStr] $cWhite$pPct%$cReset$e[72G$cBorder│$cReset")
+    }
+
+    & $drawScanBar 10 "Detectando interfaz activa y mascara de subred..."
+    $net = Get-NetActiveConfig
+    if (-not $net) { return $null }
+
+    $ipInt = Convert-NetIPToUInt32 $net.LocalIP
+    $prefix = $net.PrefixLength
+    if ($prefix -lt 16) { $prefix = 24 }
+    if ($prefix -gt 30) { $prefix = 30 }
+
+    $maskInt = [uint32]([uint32]::MaxValue -shl (32 - $prefix))
+    $netInt = $ipInt -band $maskInt
+    $bcastInt = $netInt -bor (-bnot $maskInt)
+
+    $firstHost = $netInt + 1
+    $lastHost = $bcastInt - 1
+    $totalHosts = [int]($lastHost - $firstHost + 1)
+    $netAddrStr = Convert-NetUInt32ToIP $netInt
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $targetIPs = New-Object System.Collections.Generic.List[string]
+    for ($i = $firstHost; $i -le $lastHost; $i++) {
+        $targetIPs.Add((Convert-NetUInt32ToIP $i))
+    }
+
+    $pingAlive = @{}
+    $batchSize = 256
+    for ($offset = 0; $offset -lt $targetIPs.Count; $offset += $batchSize) {
+        $pctNow = [Math]::Min(65, 20 + [Math]::Floor(($offset / [Math]::Max(1, $targetIPs.Count)) * 45))
+        & $drawScanBar $pctNow "Ejecutando pings paralelos en $netAddrStr/$prefix ($totalHosts hosts)..."
+        $end = [Math]::Min($offset + $batchSize - 1, $targetIPs.Count - 1)
+        $tasks = @()
+        $pingers = @()
+
+        for ($idx = $offset; $idx -le $end; $idx++) {
+            $ip = $targetIPs[$idx]
+            $p = New-Object System.Net.NetworkInformation.Ping
+            $pingers += $p
+            $tasks += [PSCustomObject]@{ IP = $ip; Task = $p.SendPingAsync($ip, 350) }
+        }
+        try { [System.Threading.Tasks.Task]::WaitAll(($tasks | ForEach-Object { $_.Task })) } catch {}
+        foreach ($item in $tasks) {
+            if ($item.Task.Status -eq 'RanToCompletion' -and $item.Task.Result.Status -eq 'Success') {
+                $pingAlive[$item.IP] = $item.Task.Result.RoundtripTime
+            }
+        }
+        foreach ($p in $pingers) { $p.Dispose() }
+    }
+
+    & $drawScanBar 75 "Leyendo tabla ARP local (detectando equipos sin ICMP)..."
+    $arpMap = @{}
+    foreach ($line in (arp -a)) {
+        if ($line -match '^\s*(\d{1,3}(?:\.\d{1,3}){3})\s+([0-9a-fA-F]{2}(?:-[0-9a-fA-F]{2}){5})\s+(\w+)') {
+            $ip = $matches[1]
+            $mac = ($matches[2] -replace '-', ':').ToUpper()
+            if ($mac -ne "FF:FF:FF:FF:FF:FF" -and $matches[3] -ne "invalid") {
+                $arpMap[$ip] = $mac
+            }
+        }
+    }
+
+    & $drawScanBar 88 "Identificando fabricantes OUI (con filtro anti-HTML)..."
+    $freeIPs = New-Object System.Collections.Generic.List[string]
+    $occupiedHosts = New-Object System.Collections.Generic.List[PSObject]
+
+    foreach ($ip in $targetIPs) {
+        $isLocal = ($ip -eq $net.LocalIP)
+        $hasPing = $pingAlive.ContainsKey($ip)
+        $hasArp  = $arpMap.ContainsKey($ip)
+
+        if ($isLocal -or $hasPing -or $hasArp) {
+            $mac = if ($isLocal) { $net.LocalMAC } elseif ($hasArp) { $arpMap[$ip] } else { "Enrutado (Sin ARP)" }
+            $vendor = if ($isLocal) {
+                $v = Resolve-NetMacVendor $net.LocalMAC $LocalOUI $OuiCache
+                "$v [LOCAL]"
+            } elseif ($hasArp) {
+                Resolve-NetMacVendor $mac $LocalOUI $OuiCache
+            } else {
+                "Host Activo Remoto"
+            }
+
+            $status = if ($ip -eq $net.Gateway) { "Gateway" }
+                      elseif ($isLocal) { "Este PC" }
+                      elseif ($hasPing) { "$($pingAlive[$ip]) ms" }
+                      else { "ARP" }
+
+            $occupiedHosts.Add([PSCustomObject]@{
+                IP     = $ip
+                MAC    = $mac
+                Vendor = $vendor
+                Status = $status
+            })
+        } else {
+            $freeIPs.Add($ip)
+        }
+    }
+
+    $sw.Stop()
+    & $drawScanBar 100 "Analisis de subred completado en $([Math]::Round($sw.Elapsed.TotalSeconds, 2))s."
+    Start-Sleep -Milliseconds 150
+
+    return [PSCustomObject]@{
+        NetConfig     = $net
+        SubnetCIDR    = "$netAddrStr/$prefix"
+        TotalHosts    = $totalHosts
+        FreeIPs       = $freeIPs
+        OccupiedHosts = $occupiedHosts
+        ElapsedSec    = [Math]::Round($sw.Elapsed.TotalSeconds, 2)
+    }
+}
+
+function Render-NetScannerView([PSObject]$ScanData, [string]$ViewMode, [string]$appVer) {
+    $e = [char]27
+    $cBorder = "$e[38;2;70;82;102m"
+    $cSlate  = "$e[38;2;130;145;165m"
+    $cText   = "$e[38;2;215;222;232m"
+    $cWhite  = "$e[38;2;255;255;255m"
+    $cCorp   = "$e[38;2;45;140;240m"
+    $cCyan   = "$e[38;2;56;189;248m"
+    $cOk     = "$e[38;2;16;185;129m"
+    $cWarn   = "$e[38;2;245;158;11m"
+    $bgHead  = "$e[48;2;20;32;52m$e[38;2;255;255;255m"
+    $bgOk    = "$e[48;2;6;95;70m$e[38;2;209;250;229m"
+    $bgInfo  = "$e[48;2;30;58;138m$e[38;2;219;234;254m"
+    $cReset  = "$e[0m"
+
+    $freeCount = $ScanData.FreeIPs.Count
+    $occCount  = $ScanData.OccupiedHosts.Count
+
+    # Calculo exacto de renglones necesarios para que no haya scroll innecesario
+    $exactTotalLines = if ($ViewMode -eq "FREE") {
+        $dataRows = [Math]::Max(1, [int][Math]::Ceiling($freeCount / 4.0))
+        12 + $dataRows
+    } else {
+        $dataRows = [Math]::Max(1, $occCount)
+        14 + $dataRows
+    }
+
+    $maxScreenHeight = [Math]::Max(20, [Console]::LargestWindowHeight - 2)
+    $winHeight = [Math]::Min($exactTotalLines, $maxScreenHeight)
+    $bufHeight = [Math]::Max($exactTotalLines, $winHeight)
+
+    try {
+        # Encoger ventana primero si el nuevo contenido es mas corto que el anterior
+        if ($winHeight -lt [Console]::WindowHeight) {
+            [Console]::SetWindowSize(74, $winHeight)
+        }
+        [Console]::SetBufferSize(74, $bufHeight)
+        [Console]::SetWindowSize(74, $winHeight)
+    } catch {}
+
+    [Console]::Clear()
+    $hdrTitle = ("  ESCANER DE RED LOCAL  •  DIAGNOSTICO DE SUBRED").PadRight(58, ' ') + ("v$appVer").PadLeft(8, ' ') + "  "
+
+    [Console]::WriteLine("")
+    [Console]::WriteLine("  $cBorder┌────────────────────────────────────────────────────────────────────┐$cReset")
+    [Console]::WriteLine("  $cBorder│$bgHead$hdrTitle$cReset$cBorder│$cReset")
+    [Console]::WriteLine("  $cBorder├───────────────────────┬──────────────────────────┬─────────────────┤$cReset")
+    [Console]::WriteLine("  $cBorder│$cSlate  Subred Activa$e[27G$cBorder│$cSlate  IP Local del Equipo$e[54G$cBorder│$cSlate  Puerta Enlace$e[72G$cBorder│$cReset")
+    [Console]::WriteLine("  $cBorder│  $cCyan$($ScanData.SubnetCIDR) ($($ScanData.ElapsedSec)s)$e[27G$cBorder│  $cWhite$($ScanData.NetConfig.LocalIP)$e[54G$cBorder│  $cWarn$($ScanData.NetConfig.Gateway)$e[72G$cBorder│$cReset")
+    [Console]::WriteLine("  $cBorder├───────────────────────┴──────────────────────────┴─────────────────┤$cReset")
+
+    # Barra de pestanas interactiva clavada a la columna 72
+    $tab1 = " [1] IPs LIBRES ($freeCount) "
+    $tab2 = " [2] IPs OCUPADAS ($occCount) "
+    if ($ViewMode -eq "FREE") {
+        [Console]::WriteLine("  $cBorder│ $bgOk$tab1$cReset  $cSlate$tab2$cReset$e[51G$cCorp[R]$cSlate Scan $cCorp[M]$cSlate Menu$e[72G$cBorder│$cReset")
+    } else {
+        [Console]::WriteLine("  $cBorder│ $cSlate$tab1$cReset  $bgInfo$tab2$cReset$e[51G$cCorp[R]$cSlate Scan $cCorp[M]$cSlate Menu$e[72G$cBorder│$cReset")
+    }
+
+    if ($ViewMode -eq "FREE") {
+        [Console]::WriteLine("  $cBorder├────────────────┬────────────────┬────────────────┬─────────────────┤$cReset")
+        if ($freeCount -eq 0) {
+            Write-BoxRow "No se encontraron direcciones IP disponibles en este segmento." $cWarn
+        } else {
+            $cols = 4
+            $rows = [Math]::Ceiling($freeCount / $cols)
+            for ($r = 0; $r -lt $rows; $r++) {
+                $c0 = if ($r -lt $freeCount) { (" " + $ScanData.FreeIPs[$r]).PadRight(16, ' ') } else { " " * 16 }
+                $c1 = if (($rows + $r) -lt $freeCount) { (" " + $ScanData.FreeIPs[$rows + $r]).PadRight(16, ' ') } else { " " * 16 }
+                $c2 = if ((2 * $rows + $r) -lt $freeCount) { (" " + $ScanData.FreeIPs[2 * $rows + $r]).PadRight(16, ' ') } else { " " * 16 }
+                $c3 = if ((3 * $rows + $r) -lt $freeCount) { (" " + $ScanData.FreeIPs[3 * $rows + $r]).PadRight(17, ' ') } else { " " * 17 }
+                [Console]::WriteLine("  $cBorder│$cOk$c0$cBorder│$cOk$c1$cBorder│$cOk$c2$cBorder│$cOk$c3$cBorder│$cReset")
+            }
+        }
+        [Console]::WriteLine("  $cBorder└────────────────┴────────────────┴────────────────┴─────────────────┘$cReset")
+    } else {
+        [Console]::WriteLine("  $cBorder├─────────────────┬───────────────────┬────────────────────┬─────────┤$cReset")
+        [Console]::WriteLine("  $cBorder│$cWhite Direccion IP    $cBorder│$cWhite Direccion MAC     $cBorder│$cWhite Fabricante / OUI   $cBorder│$cWhite Estado  $cBorder│$cReset")
+        [Console]::WriteLine("  $cBorder├─────────────────┼───────────────────┼────────────────────┼─────────┤$cReset")
+        if ($occCount -eq 0) {
+            Write-BoxRow "No se detectaron equipos activos en este rango." $cWarn
+        } else {
+            foreach ($h in $ScanData.OccupiedHosts) {
+                $ipStr = (" " + $h.IP).PadRight(17, ' ')
+                $mcStr = (" " + $h.MAC).PadRight(19, ' ')
+                $vRaw  = if ($h.Vendor.Length -gt 18) { $h.Vendor.Substring(0, 17) + "." } else { $h.Vendor }
+                $vnStr = (" " + $vRaw).PadRight(20, ' ')
+                $stRaw = if ($h.Status.Length -gt 7) { $h.Status.Substring(0, 7) } else { $h.Status }
+                $stStr = (" " + $stRaw).PadRight(9, ' ')
+
+                $vCol = $cText
+                if ($h.Status -eq "Este PC") { $vCol = $cOk }
+                elseif ($h.Status -eq "Gateway") { $vCol = $cWarn }
+                elseif ($h.Vendor -match "Privado") { $vCol = $cSlate }
+
+                [Console]::WriteLine("  $cBorder│$cWhite$ipStr$cBorder│$cCyan$mcStr$cBorder│$vCol$vnStr$cBorder│$vCol$stStr$cBorder│$cReset")
+            }
+        }
+        [Console]::WriteLine("  $cBorder└─────────────────┴───────────────────┴────────────────────┴─────────┘$cReset")
+    }
+
+    [Console]::Write("  $cSlate  Teclas: [1] Libres  [2] Ocupadas  [R] Re-escanear  [M/Esc] Volver$cReset")
+    try {
+        [Console]::SetWindowPosition(0, 0)
+    } catch {}
+}
+
 switch ($a) {
 
-    # 0. BOOT_INIT CON BARRA DE CARGA REACTIVA EN TIEMPO REAL
+    # 0. BOOT_INIT CON BARRA DE CARGA REACTIVA EN TIEMPO REAL + DETECCION OFFICE
     "BOOT_INIT" {
         $targetDir = $arg1
         $wdState   = $env:CFG_WATCHDOG.Trim()
@@ -1308,14 +1810,17 @@ switch ($a) {
             $val = (Get-CimInstance -ClassName Win32_BIOS -ErrorAction Stop).SerialNumber
             if (-not [string]::IsNullOrWhiteSpace($val)) { $sn = $val.Trim() }
         } catch {}
-        Draw-BootProgress 40 ("Hardware verificado [" + $sn + "]. Conectando con GitHub...")
 
+        Draw-BootProgress 35 "Analizando suites de Microsoft Office y licencias..."
+        $officeInfo = Get-OfficeStatusInfo
+
+        Draw-BootProgress 55 ("Hardware verificado [" + $sn + "]. Conectando con GitHub...")
         $upd = "NO"
         $remVerStr = $localVer.ToString()
         try {
             if ($verUrl -notmatch "TU_USUARIO") {
                 $ts = [DateTimeOffset]::Now.ToUnixTimeSeconds()
-                Draw-BootProgress 65 "Verificando version remota en repositorio EMSIM..."
+                Draw-BootProgress 72 "Verificando version remota en repositorio EMSIM..."
                 $rStr = (Invoke-WebRequest -Uri ($verUrl + "?t=" + $ts) -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop).Content.Trim()
                 if ([version]$rStr -gt $localVer) {
                     $upd = "YES"
@@ -1331,7 +1836,7 @@ switch ($a) {
                 }
             }
         } catch {}
-        Draw-BootProgress 85 "Sincronizacion completada. Iniciando demonio de seguridad..."
+        Draw-BootProgress 88 "Sincronizacion completada. Iniciando demonio de seguridad..."
 
         if ($wdState -match '^ON$') {
             Start-WatchdogDaemon $targetDir
@@ -1339,7 +1844,13 @@ switch ($a) {
         Draw-BootProgress 100 "Entorno corporativo listo. Abriendo consola de acceso..."
         Start-Sleep -Milliseconds 180
 
-        [System.IO.File]::WriteAllText($outF, ($sn + "|" + $upd + "|" + $remVerStr), $utf8No)
+        [System.IO.File]::WriteAllText($outF, ($sn + "|" + $upd + "|" + $remVerStr + "|" + $officeInfo), $utf8No)
+    }
+
+    # 0A. REFRESCO RAPIDO DE ESTADO DE OFFICE
+    "CHECK_OFFICE" {
+        $officeInfo = Get-OfficeStatusInfo
+        [System.IO.File]::WriteAllText($outF, $officeInfo, $utf8No)
     }
 
     # 0B. PANTALLA POST-ACTUALIZACION CON BORDES DERECHOS MATEMATICAMENTE EXACTOS
@@ -1359,10 +1870,14 @@ switch ($a) {
         if (Test-Path -LiteralPath $clCache) {
             $lineCount = ([System.IO.File]::ReadAllLines($clCache)).Count
         }
-        $winHeight = [Math]::Max(36, [Math]::Min(55, $lineCount + 22))
+        $exactLines = $lineCount + 18
+        $maxScreen  = [Math]::Max(24, [Console]::LargestWindowHeight - 2)
+        $winHeight  = [Math]::Min($exactLines, $maxScreen)
+        $bufHeight  = [Math]::Max($exactLines, $winHeight)
         try {
+            if ($winHeight -lt [Console]::WindowHeight) { [Console]::SetWindowSize(74, $winHeight) }
+            [Console]::SetBufferSize(74, $bufHeight)
             [Console]::SetWindowSize(74, $winHeight)
-            [Console]::SetBufferSize(74, [Math]::Max($winHeight, $lineCount + 30))
         } catch {}
 
         $hdr1 = ("  MICROSOFT OFFICE DEPLOYMENT MANAGER").PadRight(58, ' ') + ("v$localVer").PadLeft(8, ' ') + "  "
@@ -1510,17 +2025,21 @@ switch ($a) {
                 $clText = (Invoke-WebRequest -Uri ($clUrl + "?t=" + $ts) -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop).Content.Trim()
                 if ([string]::IsNullOrWhiteSpace($clText)) { $clText = "Sin detalles adicionales en changelog.txt." }
             } catch {
-                $clText = "No se encontro el archivo changelog.txt en el repositorio azarel22/EMSIM."
+                $clText = "No se encontro el archivo changelog.txt en el repositorio"
             }
             [System.IO.File]::WriteAllText($clCache, $clText, $utf8No)
 
             $status = if ($remoteVer -gt $localVer) { "UPDATE" } else { "UPTODATE" }
 
-            $lineCount = ([System.IO.File]::ReadAllLines($clCache)).Count
-            $winHeight = [Math]::Max(36, [Math]::Min(55, $lineCount + 22))
+            $lineCount  = ([System.IO.File]::ReadAllLines($clCache)).Count
+            $exactLines = $lineCount + 16
+            $maxScreen  = [Math]::Max(24, [Console]::LargestWindowHeight - 2)
+            $winHeight  = [Math]::Min($exactLines, $maxScreen)
+            $bufHeight  = [Math]::Max($exactLines, $winHeight)
             try {
+                if ($winHeight -lt [Console]::WindowHeight) { [Console]::SetWindowSize(74, $winHeight) }
+                [Console]::SetBufferSize(74, $bufHeight)
                 [Console]::SetWindowSize(74, $winHeight)
-                [Console]::SetBufferSize(74, [Math]::Max($winHeight, $lineCount + 35))
             } catch {}
 
             $e = [char]27
@@ -1556,7 +2075,7 @@ switch ($a) {
         }
     }
 
-    # 5B. DESCARGAR A ARCHIVO TEMPORAL EXTERNO (STAGE_UPDATE) PARA EVITAR DESFASE DE BYTES EN CMD
+    # 5B. DESCARGAR A ARCHIVO TEMPORAL EXTERNO + INYECTAR WATCHDOG SEGUN ROL (ADMIN=OFF, TECNICO=ON)
     "STAGE_UPDATE" {
         $res = "FAIL"
         try {
@@ -1586,7 +2105,7 @@ switch ($a) {
                 [System.IO.File]::WriteAllText($guideDest, $gText, $utf8No)
             } catch {}
 
-            # 2. Descargar el nuevo .bat hacia %TEMP%\modm_new_update.tmp (sin tocar el .bat en ejecucion)
+            # 2. Descargar el nuevo .bat hacia %TEMP%\modm_new_update.tmp
             $rawBytes   = $wc.DownloadData($scriptUrl + "?t=" + $ts)
             $newContent = [System.Text.Encoding]::UTF8.GetString($rawBytes)
 
@@ -1595,14 +2114,29 @@ switch ($a) {
             }
 
             if ($newContent -match "<#\s*:") {
-                [System.IO.File]::WriteAllText($stageFile, $newContent, $utf8No)
+                # Preservar politica de Watchdog segun el rol activo
+                $targetWd = if ($env:AUTH_MODE -eq "ADMIN") { "OFF" } else { "ON" }
+                $targetTo = if (-not [string]::IsNullOrWhiteSpace($env:CFG_TIMEOUT)) { $env:CFG_TIMEOUT.Trim() } else { "3600" }
+
+                $newLines = $newContent -split "`r?`n"
+                for ($i = 0; $i -lt [Math]::Min(25, $newLines.Count); $i++) {
+                    if ($newLines[$i] -match '^\s*set\s+"CFG_TIMEOUT=[^"]*"\s*$') {
+                        $newLines[$i] = ('set "CFG_TIMEOUT=' + $targetTo + '"').PadRight(45, ' ')
+                    }
+                    if ($newLines[$i] -match '^\s*set\s+"CFG_WATCHDOG=[^"]*"\s*$') {
+                        $newLines[$i] = ('set "CFG_WATCHDOG=' + $targetWd + '"').PadRight(45, ' ')
+                    }
+                }
+                $patchedContent = [string]::Join("`r`n", $newLines)
+
+                [System.IO.File]::WriteAllText($stageFile, $patchedContent, $utf8No)
                 if (Test-Path -LiteralPath $stageFile) { $res = "OK" }
             }
         } catch {}
         [System.IO.File]::WriteAllText($outF, $res, $utf8No)
     }
 
-    # 6. REPARACION OFICIAL DE OFFICE (INTEGRADA DE REPARACION.BAT)[cite: 4]
+    # 6. REPARACION OFICIAL DE OFFICE 
     "REPAIR_OFFICIAL" {
         $ErrorActionPreference = 'SilentlyContinue'
         try {
@@ -1766,8 +2300,8 @@ switch ($a) {
                 $pct = [Math]::Min(98, [Math]::Floor(($copied / $totalFiles) * 98))
                 $filled = [Math]::Floor(($pct / 100.0) * $totalBlocks)
                 $empty  = $totalBlocks - $filled
-                $barStr = ("━" * $filled)
-                $empStr = ("─" * $empty)
+                $barStr = New-Object string($CH_FILL, $filled)
+                $empStr = New-Object string($CH_EMPTY, $empty)
 
                 $dispName = "Copiando: " + $file.Name
                 if ($dispName.Length -gt 58) { $dispName = $dispName.Substring(0, 58) }
@@ -1794,7 +2328,7 @@ switch ($a) {
                 [System.IO.File]::WriteAllText($destScript, $joined, $utf8No)
             }
 
-            $barFull = ("━" * $totalBlocks)
+            $barFull = New-Object string($CH_FILL, $totalBlocks)
             $doneTxt = ("Aplicando perfil de Operador [Watchdog ON / 1 Hora]...").PadRight(58, ' ')
             [Console]::Write("$e[6;1H  $cBorder│$cReset  $cOk$doneTxt$cReset$e[72G$cBorder│$cReset")
             [Console]::Write("$e[8;1H  $cBorder│$cReset    $cBorder[$cOk$barFull$cBorder] $cWhite 100%$cReset$e[72G$cBorder│$cReset")
@@ -1806,21 +2340,59 @@ switch ($a) {
         }
     }
 
-    # 8. DESINSTALADOR PROFUNDO DE OFFICE[cite: 1]
+    # 8. DESINSTALADOR PROFUNDO EN 2 FASES (1ro: OneNote/Visio/Project/Access, 2do: Office)
     "UNINSTALL" {
+        $e = [char]27
+        $cSlate = "$e[38;2;130;145;165m"
+        $cCyan  = "$e[38;2;56;189;248m"
+        $cWarn  = "$e[38;2;245;158;11m"
+        $cOk    = "$e[38;2;16;185;129m"
+        $cCrit  = "$e[38;2;239;68;68m"
+        $cWhite = "$e[38;2;255;255;255m"
+        $cReset = "$e[0m"
+
         try {
-            $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')
-            $apps = Get-ChildItem -Path $paths -ErrorAction SilentlyContinue | Get-ItemProperty -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match 'Microsoft (Office|365)' -and $_.UninstallString -match 'ClickToRun' }
-            
-            if (-not $apps) {
-                Write-Host '  ∙ Estado Limpio: No se detectaron instalaciones previas en el equipo.' -ForegroundColor DarkGray
+            $paths = @(
+                'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+                'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+            )
+            $allEntries = Get-ChildItem -Path $paths -ErrorAction SilentlyContinue |
+                          Get-ItemProperty -ErrorAction SilentlyContinue |
+                          Where-Object {
+                              $_.DisplayName -and $_.UninstallString -and
+                              $_.DisplayName -notmatch 'Proofing|Language Pack|MUI|Web Components|Update|Viewer|Interop|Shared'
+                          }
+
+            # Fase 1: Complementos / Apps independientes que bloquean (OneNote, Visio, Project, Access)
+            $auxApps = @($allEntries | Where-Object {
+                $_.DisplayName -match 'Microsoft (OneNote|Visio|Project|Access)' -and
+                ($_.UninstallString -match 'ClickToRun' -or $_.UninstallString -match 'msiexec')
+            })
+
+            # Fase 2: Paquetes principales de Office / Microsoft 365
+            $officeApps = @($allEntries | Where-Object {
+                $_.DisplayName -match 'Microsoft (Office|365)' -and
+                $_.DisplayName -notmatch 'Microsoft (OneNote|Visio|Project|Access)' -and
+                $_.UninstallString -match 'ClickToRun'
+            })
+
+            if ($auxApps.Count -eq 0 -and $officeApps.Count -eq 0) {
+                [Console]::WriteLine("  $cSlate∙ Estado Limpio: No se detectaron instalaciones previas en el equipo.$cReset")
                 return
             }
 
-            foreach ($app in $apps) {
+            $invokeUninstall = {
+                param($app, $accent)
                 $uString = $app.UninstallString
-                if (-not $uString) { continue }
-                
+                if (-not $uString) { return }
+
+                if ($uString -match 'msiexec' -and $app.PSChildName -match '^\{[0-9A-Fa-f-]+\}$') {
+                    [Console]::WriteLine("    $accent❯$cReset $cWhite$($app.DisplayName)$cReset $cSlate[MSI]$cReset")
+                    Start-Process -FilePath "$env:windir\System32\msiexec.exe" -ArgumentList ("/x " + $app.PSChildName + " /qn /norestart") -Wait
+                    [Console]::WriteLine("      $cOk✔ Removido correctamente.$cReset")
+                    return
+                }
+
                 $exe = ""
                 $args = ""
                 if ($uString -match '^"([^"]+)"\s+(.*)$') {
@@ -1831,15 +2403,97 @@ switch ($a) {
                     $args = $matches[2]
                 }
 
-                if (Test-Path $exe) {
-                    Write-Host ("  ❯ Desinstalando paquete: " + $app.DisplayName) -ForegroundColor Cyan
+                if ($exe -and (Test-Path $exe)) {
+                    [Console]::WriteLine("    $accent❯$cReset $cWhite$($app.DisplayName)$cReset $cSlate[ClickToRun]$cReset")
                     Start-Process -FilePath $exe -ArgumentList $args -Wait
+                    [Console]::WriteLine("      $cOk✔ Removido correctamente.$cReset")
                 } else {
-                    Write-Host ("  ✖ Registro huerfano detectado (ejecutable inexistente): " + $exe) -ForegroundColor Red
+                    [Console]::WriteLine("    $cCrit✖ Registro huerfano (ejecutable inexistente): $exe$cReset")
+                }
+            }
+
+            if ($auxApps.Count -gt 0) {
+                [Console]::WriteLine("")
+                [Console]::WriteLine("  $cWarn[FASE 1]$cReset $cWhiteRemoviendo complementos auxiliares ($($auxApps.Count) detectados)...$cReset")
+                foreach ($app in $auxApps) {
+                    & $invokeUninstall $app $cWarn
+                }
+            }
+
+            if ($officeApps.Count -gt 0) {
+                [Console]::WriteLine("")
+                [Console]::WriteLine("  $cCyan[FASE 2]$cReset $cWhiteRemoviendo suite principal de Microsoft Office ($($officeApps.Count) detectados)...$cReset")
+                foreach ($app in $officeApps) {
+                    & $invokeUninstall $app $cCyan
                 }
             }
         } catch {
-            Write-Host ('  ✖ [ERROR CRITICO] ' + $_.Exception.Message) -ForegroundColor Red
+            [Console]::WriteLine("  $cCrit✖ [ERROR CRITICO] $($_.Exception.Message)$cReset")
+        }
+    }
+
+    # 9. ESCANER DE RED LOCAL INTEGRADO (OPCION [7] DEL MENU PRINCIPAL)
+    "NET_SCANNER" {
+        $appVer = if ($arg1) { $arg1.Trim() } else { "8.0.1" }
+        $wdTimeout = if ($arg2) { $arg2.Trim() } else { "3600" }
+
+        $LocalOUI = @{
+            "000C29" = "VMware"; "005056" = "VMware"; "00155D" = "Hyper-V"; "080027" = "VirtualBox"
+            "001A11" = "Google"; "3C5AB4" = "Google"; "001B63" = "Apple"; "A483E7" = "Apple"; "F01898" = "Apple"
+            "00090F" = "Fortinet"; "001E13" = "Cisco"; "001B0D" = "Cisco"; "002699" = "Cisco"; "F4CF52" = "Cisco Meraki"
+            "001422" = "Dell"; "141877" = "Dell"; "D4BE53" = "Dell"; "B82A72" = "Dell"
+            "3CD92B" = "HP / HPE"; "00215A" = "HP / HPE"; "9457A5" = "HP Inc."; "D89EF3" = "HP Inc."
+            "000B86" = "Aruba HPE"; "24DE9A" = "Aruba HPE"; "9C1C12" = "Aruba HPE"
+            "0021CC" = "Lenovo"; "54EE75" = "Lenovo"; "98FA9B" = "Lenovo"; "C85B76" = "Lenovo"
+            "001B21" = "Intel"; "3C970E" = "Intel"; "8C8CAA" = "Intel"; "A4C3F0" = "Intel"
+            "0418D6" = "Ubiquiti"; "18E829" = "Ubiquiti"; "7483C2" = "Ubiquiti"; "F09FC2" = "Ubiquiti"
+            "2857BE" = "Hikvision"; "4419B6" = "Hikvision"; "C056E3" = "Hikvision"
+            "38AF29" = "Dahua"; "E0508B" = "Dahua"; "B827EB" = "Raspberry Pi"; "E45F01" = "Raspberry Pi"
+            "001132" = "Synology"; "00089B" = "QNAP"; "00E04C" = "Realtek"; "50465D" = "ASUS"
+            "50C7BF" = "TP-Link"; "B0BE76" = "TP-Link"; "98DAC4" = "TP-Link"; "0010DB" = "Juniper"
+        }
+        $OuiCache = @{}
+
+        $scanData = Invoke-IntegratedNetScan $appVer $LocalOUI $OuiCache
+        if (-not $scanData) {
+            $e = [char]27
+            $cCrit = "$e[38;2;239;68;68m"
+            $cReset = "$e[0m"
+            [Console]::WriteLine("")
+            [Console]::WriteLine("  $cCrit[!] No se detecto ningun adaptador de red activo con puerta de enlace.$cReset")
+            [Console]::WriteLine("  Presione una tecla para volver al Menu Principal...")
+            [void][Console]::ReadKey($true)
+            break
+        }
+
+        $viewMode = "FREE"
+        Render-NetScannerView $scanData $viewMode $appVer
+
+        while ($true) {
+            $k = [Console]::ReadKey($true)
+            if (Test-Path -LiteralPath $actFile) {
+                [System.IO.File]::WriteAllText($actFile, $wdTimeout, $utf8No)
+            }
+
+            $ch = [char]::ToUpper($k.KeyChar)
+            if ($k.Key -eq [ConsoleKey]::Escape -or $ch -eq 'M') {
+                break
+            }
+            elseif ($ch -eq '1') {
+                $viewMode = "FREE"
+                Render-NetScannerView $scanData $viewMode $appVer
+            }
+            elseif ($ch -eq '2') {
+                $viewMode = "OCCUPIED"
+                Render-NetScannerView $scanData $viewMode $appVer
+            }
+            elseif ($ch -eq 'R') {
+                $newScan = Invoke-IntegratedNetScan $appVer $LocalOUI $OuiCache
+                if ($newScan) {
+                    $scanData = $newScan
+                    Render-NetScannerView $scanData $viewMode $appVer
+                }
+            }
         }
     }
 }
