@@ -9,7 +9,7 @@ title Microsoft Office Deployment Manager  By Aza
 :: ============================================================================
 set "CFG_TIMEOUT=3600"                       
 set "CFG_WATCHDOG=OFF"                       
-set "APP_VERSION=8.0.2"                      
+set "APP_VERSION=8.0.3"                      
 set "GH_VERSION_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/version.txt"
 set "GH_CHANGELOG_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/changelog.txt"
 set "GH_SCRIPT_URL=https://raw.githubusercontent.com/azarel22/EMSIM/refs/heads/main/Instalador%%20Pro.bat"
@@ -703,7 +703,9 @@ if /I not "!AUTH_MODE!"=="ADMIN" echo. & echo   %BG_OK% AUTORIZADO %C_RESET% %C_
 echo.
 call :PROGRESS_BAR "Descargando nueva version y Guia de Operador desde GitHub..." "%C_UPD%"
 
-:: Descarga segura a archivo temporal preservando el rol/estado previo de Watchdog
+:: Pasar rol activo (!AUTH_MODE!) explicitamente para garantizar OFF en Admin y ON en Operador
+set "OTA_ROLE=!AUTH_MODE!"
+set "OTA_PREV_TO=!CFG_TIMEOUT!"
 call :PS_GET "STAGE_UPDATE" "%~dp0Guia de Operador Office Installer.txt" "%OTA_STAGE_FILE%" "STAGE_RES"
 
 if "!STAGE_RES!"=="OK" (
@@ -2078,7 +2080,7 @@ switch ($a) {
         }
     }
 
-    # 5B. DESCARGAR A ARCHIVO TEMPORAL EXTERNO + PRESERVACION BLINDADA DE ROL PREVIO
+    # 5B. DESCARGAR A ARCHIVO TEMPORAL EXTERNO + PRESERVACION EXACTA SEGUN ROL DE SESION
     "STAGE_UPDATE" {
         $res = "FAIL"
         try {
@@ -2095,36 +2097,25 @@ switch ($a) {
             $scriptUrl = $scriptUrl.Replace(" ", "%20")
             $guideUrl  = $guideUrl.Replace(" ", "%20")
 
-            # Leer y verificar estado real previo del archivo local antes de sobrescribir
-            $diskPrevWd = ""
-            $diskPrevTo = ""
-            if (Test-Path -LiteralPath $f) {
-                $localLines = [System.IO.File]::ReadAllLines($f, [System.Text.Encoding]::UTF8)
-                for ($i = 0; $i -lt [Math]::Min(25, $localLines.Count); $i++) {
-                    if ($localLines[$i] -match '^\s*set\s+"CFG_WATCHDOG=([^"]*)"\s*$') {
-                        $diskPrevWd = $matches[1].Trim().ToUpper()
-                    }
-                    if ($localLines[$i] -match '^\s*set\s+"CFG_TIMEOUT=([^"]*)"\s*$') {
-                        $diskPrevTo = $matches[1].Trim()
-                    }
-                }
+            # Determinar rol exacto de la sesion actual (ADMIN -> OFF, OPERADOR -> ON)
+            $roleNow = "USER"
+            if (-not [string]::IsNullOrWhiteSpace($env:OTA_ROLE)) {
+                $roleNow = $env:OTA_ROLE.Trim().ToUpper()
+            } elseif (-not [string]::IsNullOrWhiteSpace($env:AUTH_MODE)) {
+                $roleNow = $env:AUTH_MODE.Trim().ToUpper()
             }
 
-            $memPrevWd = if (-not [string]::IsNullOrWhiteSpace($env:PREV_WATCHDOG)) { $env:PREV_WATCHDOG.Trim().ToUpper() } else { "" }
-            $curCfgWd  = if (-not [string]::IsNullOrWhiteSpace($env:CFG_WATCHDOG))  { $env:CFG_WATCHDOG.Trim().ToUpper() }  else { "" }
-            $activeRole = if (-not [string]::IsNullOrWhiteSpace($env:AUTH_MODE))    { $env:AUTH_MODE.Trim().ToUpper() }     else { "USER" }
+            $targetWd = if ($roleNow -eq "ADMIN") { "OFF" } else { "ON" }
 
-            # Blindaje estricto:
-            # - Si el archivo en disco tenia ON, o el estado previo era ON, o el usuario actual es OPERADOR (no ADMIN),
-            #   se preserva ON sin importar si la build subida a GitHub viene con OFF.
-            # - Solo queda en OFF si quien actualiza esta autenticado como ADMIN Y su copia local estaba en OFF.
-            $wasOperatorOrProtected = ($diskPrevWd -eq "ON") -or ($memPrevWd -eq "ON") -or ($curCfgWd -eq "ON") -or ($activeRole -ne "ADMIN")
-            $targetWd = if ($wasOperatorOrProtected) { "ON" } else { "OFF" }
-
+            # Conservar timeout previo si es valido; por defecto 3600
             $targetTo = "3600"
-            if ($diskPrevTo -match '^\d+$') { $targetTo = $diskPrevTo }
-            elseif ($env:PREV_TIMEOUT -match '^\d+$') { $targetTo = $env:PREV_TIMEOUT.Trim() }
-            elseif ($env:CFG_TIMEOUT -match '^\d+$') { $targetTo = $env:CFG_TIMEOUT.Trim() }
+            if ($env:OTA_PREV_TO -match '^\d+$') {
+                $targetTo = $env:OTA_PREV_TO.Trim()
+            } elseif ($env:PREV_TIMEOUT -match '^\d+$') {
+                $targetTo = $env:PREV_TIMEOUT.Trim()
+            } elseif ($env:CFG_TIMEOUT -match '^\d+$') {
+                $targetTo = $env:CFG_TIMEOUT.Trim()
+            }
 
             $ts   = [DateTimeOffset]::Now.ToUnixTimeSeconds()
             $wc   = New-Object System.Net.WebClient
@@ -2464,7 +2455,7 @@ switch ($a) {
 
     # 9. ESCANER DE RED LOCAL INTEGRADO (OPCION [6] DEL MENU PRINCIPAL)
     "NET_SCANNER" {
-        $appVer = if ($arg1) { $arg1.Trim() } else { "8.0.2" }
+        $appVer = if ($arg1) { $arg1.Trim() } else { "8.0.3" }
         $wdTimeout = if ($arg2) { $arg2.Trim() } else { "3600" }
 
         $LocalOUI = @{
